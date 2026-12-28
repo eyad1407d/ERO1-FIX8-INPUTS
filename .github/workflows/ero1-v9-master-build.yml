@@ -1,0 +1,161 @@
+
+name: BE MESH ERO1 V9 - RAM Build and Verify
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'BE-MESH-ERO1-V9-MASTER.zip'
+      - '.github/workflows/ero1-v9-master-build.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-verify:
+    name: Extract, Build and Verify Four RAM Boot Files
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+
+      - name: Verify and extract V9 master archive
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          ZIP="BE-MESH-ERO1-V9-MASTER.zip"
+          WORK="$RUNNER_TEMP/ero1-v9-source"
+          PROJECT="$WORK/p/BE-MESH-ERO1-R4.1.12-UI-RESTORE-MASTER"
+          OUT="$RUNNER_TEMP/ero1-v9-ram-build"
+
+          test -s "$ZIP"
+          echo "V9_ARCHIVE_SIZE=$(wc -c < "$ZIP")"
+
+          unzip -tq "$ZIP"
+          echo "V9_ARCHIVE_INTEGRITY=PASS"
+
+          mkdir -p "$WORK"
+          unzip -q "$ZIP" -d "$WORK"
+
+          test -d "$PROJECT"
+          test -f "$PROJECT/SOURCE-METADATA.json"
+          test -f "$PROJECT/BUILD.ps1"
+          test -f "$PROJECT/RUN-ERO1-RAM-BUILD.ps1"
+          test -f "$PROJECT/build/BUILD.py"
+          test -d "$PROJECT/rootfs"
+          test -d "$PROJECT/boot-inputs"
+
+          if [ -e "$PROJECT/release" ]; then
+            echo "ERROR: Legacy release directory found."
+            exit 1
+          fi
+
+          echo "SOURCE_STRUCTURE=PASS"
+          echo "PROJECT_ROOT=$PROJECT" >> "$GITHUB_ENV"
+          echo "OUT_DIR=$OUT" >> "$GITHUB_ENV"
+
+      - name: Build four RAM boot files directly
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          python "$PROJECT_ROOT/build/BUILD.py" \
+            --project "$PROJECT_ROOT" \
+            --outdir "$OUT_DIR"
+
+          echo "DIRECT_SOURCE_BUILD=PASS"
+
+      - name: Verify boot files, hashes and safety report
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          export OUT_DIR
+
+          python - <<'PY'
+          import os, json, hashlib
+          from pathlib import Path
+
+          out = Path(os.environ["OUT_DIR"])
+
+          required = {
+              "ERO1-R4.1.12-UI-RESTORE-KERNEL.bin",
+              "ERO1-R4.1.12-UI-RESTORE-INITRAMFS.cpio",
+              "ERO1-R4.1.12-UI-RESTORE-DTB.dtb",
+              "ERO1-R4.1.12-UI-RESTORE-HANDOFF-4K.bin",
+          }
+
+          report_path = out / "BUILD-REPORT.json"
+          manifest_path = out / "SHA256SUMS.txt"
+          cfe_path = out / "CFE-RAM-BOOT.txt"
+
+          for p in (report_path, manifest_path, cfe_path):
+              assert p.is_file() and p.stat().st_size > 0, \
+                  f"Missing or empty output: {p.name}"
+
+          report = json.loads(report_path.read_text())
+          assert report["result"] == "PASS_CLEAN_SOURCE_BUILD"
+          assert report["persistent_write"] is False
+          assert report["eth0_or_factory_calibration_modified"] is False
+          assert report["cfe_load_status"] == \
+              "BLOCKED_PENDING_INITRAMFS_IDENTITY_RECONCILIATION"
+
+          manifest = {}
+          for line in manifest_path.read_text().splitlines():
+              digest, size, name = line.split("  ", 2)
+              manifest[name] = (digest, int(size))
+
+          assert set(manifest) == required, \
+              "Manifest does not contain exactly four boot files"
+
+          for name in sorted(required):
+              p = out / name
+              assert p.is_file() and p.stat().st_size > 0, \
+                  f"Missing or empty: {name}"
+
+              digest = hashlib.sha256(p.read_bytes()).hexdigest()
+              expected_hash, expected_size = manifest[name]
+
+              assert digest == expected_hash, f"SHA256 mismatch: {name}"
+              assert p.stat().st_size == expected_size, \
+                  f"Size mismatch: {name}"
+
+              print(f"PASS {name} size={p.stat().st_size} sha256={digest}")
+
+          cfe = cfe_path.read_text()
+          assert "DO NOT EXECUTE THE NEXT COMMAND YET" in cfe
+          assert "go 0x02000000" in cfe
+
+          print("BUILD_REPORT=PASS")
+          print("FOUR_BOOT_FILES=PASS")
+          print("SHA256_MANIFEST=PASS")
+          print("CFE_INTERLOCK=PASS")
+          print("BASELINE_INITRAMFS_MATCH=",
+                report["baseline_initramfs_match"])
+          PY
+
+      - name: Publish RAM boot artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: BE-MESH-ERO1-V9-RAM-BOOT
+          path: |
+            ${{ runner.temp }}/ero1-v9-ram-build/ERO1-R4.1.12-UI-RESTORE-KERNEL.bin
+            ${{ runner.temp }}/ero1-v9-ram-build/ERO1-R4.1.12-UI-RESTORE-INITRAMFS.cpio
+            ${{ runner.temp }}/ero1-v9-ram-build/ERO1-R4.1.12-UI-RESTORE-DTB.dtb
+            ${{ runner.temp }}/ero1-v9-ram-build/ERO1-R4.1.12-UI-RESTORE-HANDOFF-4K.bin
+            ${{ runner.temp }}/ero1-v9-ram-build/CFE-RAM-BOOT.txt
+            ${{ runner.temp }}/ero1-v9-ram-build/SHA256SUMS.txt
+            ${{ runner.temp }}/ero1-v9-ram-build/BUILD-REPORT.json
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
