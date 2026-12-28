@@ -1,0 +1,29 @@
+name: Export V9 Source ZIP - No Build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  export-source:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify original source archive
+        shell: bash
+        run: |
+          test -s "BE-MESH-ERO1-V9-MASTER.zip"
+          sha256sum "BE-MESH-ERO1-V9-MASTER.zip"
+
+      - name: Upload original source ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: ERO1-V9-ORIGINAL-SOURCE-ZIP
+          path: BE-MESH-ERO1-V9-MASTER.zip
+          if-no-files-found: error
+          retention-days: 3
