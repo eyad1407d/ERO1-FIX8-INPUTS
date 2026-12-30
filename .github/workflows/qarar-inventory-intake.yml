@@ -1,0 +1,98 @@
+name: Qarar Inventory - Secure Source Intake
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'QararInventory.zip'
+      - '.github/workflows/qarar-inventory-intake.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qarar-inventory-intake-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate-and-publish:
+    name: Validate project archive and publish private artifact
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout source repository
+        uses: actions/checkout@v4
+
+      - name: Validate ZIP and create SHA-256 manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile, BadZipFile
+          import hashlib
+          import os
+          import sys
+
+          archive = Path("QararInventory.zip")
+          if not archive.is_file():
+              raise SystemExit("ERROR: QararInventory.zip was not found in the repository root.")
+
+          size = archive.stat().st_size
+          if size <= 0:
+              raise SystemExit("ERROR: QararInventory.zip is empty.")
+          if size > 100 * 1024 * 1024:
+              raise SystemExit("ERROR: archive exceeds the 100 MiB intake safety limit.")
+
+          digest = hashlib.sha256()
+          with archive.open("rb") as stream:
+              for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                  digest.update(chunk)
+          sha256 = digest.hexdigest()
+
+          try:
+              with ZipFile(archive) as zf:
+                  members = zf.infolist()
+                  if not members:
+                      raise SystemExit("ERROR: ZIP contains no entries.")
+                  bad_member = zf.testzip()
+                  if bad_member is not None:
+                      raise SystemExit(f"ERROR: ZIP CRC test failed for an entry: {bad_member}")
+                  for item in members:
+                      name = item.filename.replace("\\", "/")
+                      if name.startswith("/") or any(part == ".." for part in name.split("/")):
+                          raise SystemExit(f"ERROR: unsafe archive path detected: {item.filename}")
+          except BadZipFile:
+              raise SystemExit("ERROR: QararInventory.zip is not a valid ZIP archive.")
+
+          manifest = Path("QARAR_INVENTORY_SOURCE_MANIFEST.txt")
+          manifest.write_text(
+              "Qarar Inventory source intake\n"
+              f"File: {archive.name}\n"
+              f"Size bytes: {size}\n"
+              f"SHA-256: {sha256}\n"
+              f"ZIP entries: {len(members)}\n"
+              f"Repository: {os.environ.get('GITHUB_REPOSITORY', 'unknown')}\n"
+              f"Commit: {os.environ.get('GITHUB_SHA', 'unknown')}\n",
+              encoding="utf-8",
+          )
+
+          print("ARCHIVE_VALIDATION=PASS")
+          print(f"ARCHIVE_SIZE_BYTES={size}")
+          print(f"ARCHIVE_ENTRIES={len(members)}")
+          print(f"ARCHIVE_SHA256={sha256}")
+          PY
+
+      - name: Upload source archive as a short-lived repository artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: QARAR-INVENTORY-SOURCE
+          path: |
+            QararInventory.zip
+            QARAR_INVENTORY_SOURCE_MANIFEST.txt
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
