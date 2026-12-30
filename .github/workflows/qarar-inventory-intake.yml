@@ -1,4 +1,5 @@
-name: Qarar Inventory - Secure Source Intake
+name: Qarar Inventory - Validate and Package
+run-name: Qarar Inventory source check (${{ github.event_name }})
 
 on:
   workflow_dispatch:
@@ -7,23 +8,18 @@ on:
       - main
     paths:
       - 'QararInventory.zip'
-      - '.github/workflows/qarar-inventory-intake.yml'
 
 permissions:
   contents: read
 
-concurrency:
-  group: qarar-inventory-intake-${{ github.ref }}
-  cancel-in-progress: false
-
 jobs:
   validate-and-publish:
-    name: Validate project archive and publish private artifact
+    name: Validate ZIP and publish artifact
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
     steps:
-      - name: Checkout source repository
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Validate ZIP and create SHA-256 manifest
@@ -35,7 +31,6 @@ jobs:
           from zipfile import ZipFile, BadZipFile
           import hashlib
           import os
-          import sys
 
           archive = Path("QararInventory.zip")
           if not archive.is_file():
@@ -86,7 +81,7 @@ jobs:
           print(f"ARCHIVE_SHA256={sha256}")
           PY
 
-      - name: Upload source archive as a short-lived repository artifact
+      - name: Upload validated source archive as workflow artifact
         uses: actions/upload-artifact@v4
         with:
           name: QARAR-INVENTORY-SOURCE
