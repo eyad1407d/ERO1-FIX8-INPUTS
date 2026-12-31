@@ -1,0 +1,5545 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Be Mesh</title>
+    <style>
+      :root {
+        --bg: #eef2f7;
+        --c: #fff;
+        --t: #14213d;
+        --m: #68758c;
+        --l: #e2e8f0;
+        --a: #2457d6;
+        --g: #12805c;
+        --r: #c2392f;
+        --card-radius: 16px;
+        --button-radius: 10px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #101828;
+          --c: #18243a;
+          --t: #e8eefc;
+          --m: #93a1bd;
+          --l: #2a3854;
+          --a: #6c93ff;
+          --g: #46c99a;
+          --r: #ff8177;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--t);
+        font:
+          14px/1.5 "Segoe UI",
+          Tahoma,
+          sans-serif;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      main,
+      header,
+      nav {
+        max-width: 680px;
+        margin: auto;
+        padding: 0 10px;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        padding-top: 12px;
+      }
+      nav {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 3px;
+        margin: 10px auto;
+      }
+      nav button {
+        padding: 7px 0;
+        font-size: 11.5px;
+        white-space: nowrap;
+        min-width: 0;
+      }
+      :root[data-t="night"] {
+        --bg: linear-gradient(160deg, #0b1020, #16244a);
+        --c: #17213f;
+        --t: #e8eefc;
+        --m: #93a1bd;
+        --l: #2b3a66;
+        --a: #5b86ff;
+        --g: #46c99a;
+        --r: #ff8177;
+      }
+      :root[data-t="emerald"] {
+        --bg: linear-gradient(160deg, #05201b, #0f4438);
+        --c: #0e332b;
+        --t: #e6fff6;
+        --m: #8fc3b2;
+        --l: #1f5446;
+        --a: #17a67b;
+        --g: #5fe0b0;
+        --r: #ff8f86;
+      }
+      :root[data-t="violet"] {
+        --bg: linear-gradient(160deg, #1a1033, #43205f);
+        --c: #2a1b4a;
+        --t: #f3ecff;
+        --m: #b6a3d6;
+        --l: #47306f;
+        --a: #9a6bff;
+        --g: #5fd8a8;
+        --r: #ff8aa0;
+      }
+      :root[data-t="sunset"] {
+        --bg: linear-gradient(160deg, #fff1e6, #ffd9e2);
+        --c: #fffaf7;
+        --t: #3b1f2b;
+        --m: #8a6070;
+        --l: #f3cfd2;
+        --a: #d9486e;
+        --g: #177a58;
+        --r: #b8322a;
+      }
+      :root[data-t="ocean"] {
+        --bg: linear-gradient(160deg, #e3f6ff, #d5f5ee);
+        --c: #ffffff;
+        --t: #0d2f3f;
+        --m: #557786;
+        --l: #cbe6ec;
+        --a: #0284a8;
+        --g: #0f7d5a;
+        --r: #bd3b32;
+      }
+      :root[data-t] {
+        color-scheme: normal;
+      }
+      body {
+        background-attachment: fixed;
+        min-height: 100vh;
+      }
+      :root[data-d="compact"] .row {
+        padding: 5px 10px;
+      }
+      :root[data-r="medium"] {
+        --card-radius: 10px;
+        --button-radius: 10px;
+      }
+      :root[data-r="sharp"] {
+        --card-radius: 3px;
+        --button-radius: 3px;
+      }
+      :root[data-r="round"] {
+        --card-radius: 22px;
+        --button-radius: 22px;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+        border: 1px solid var(--l);
+        border-radius: 8px;
+        background: var(--c);
+        padding: 6px 10px;
+      }
+      button {
+        cursor: pointer;
+      }
+      :focus-visible {
+        outline: 2px solid var(--a);
+      }
+      .p,
+      nav [aria-selected="true"] {
+        background: var(--a);
+        border-color: var(--a);
+        color: #fff;
+      }
+      .box {
+        background: var(--c);
+        border: 1px solid var(--l);
+        border-radius: 12px;
+        margin-bottom: 10px;
+        overflow: hidden;
+      }
+      .box h2 {
+        font-size: 13px;
+        margin: 0;
+        padding: 6px 12px;
+        background: #64748b;
+        color: #fff;
+      }
+      .row {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        padding: 5px 12px;
+        border-bottom: 1px solid var(--l);
+        flex-wrap: wrap;
+      }
+      .row:last-child {
+        border: 0;
+      }
+      .row > b {
+        margin-inline-end: auto;
+        font-weight: 600;
+      }
+      .row input {
+        flex: 1;
+        min-width: 90px;
+      }
+      small {
+        color: var(--m);
+      }
+      .grp,
+      h2.hd {
+        background: #64748b;
+        color: #fff;
+      }
+      .box h2.hd {
+        display: flex;
+        align-items: center;
+        color: #fff;
+        font-size: 14px;
+      }
+      .mid {
+        justify-content: space-between;
+      }
+      .mid input[type="checkbox"] {
+        width: 20px;
+        height: 20px;
+        flex: none;
+        min-width: 0;
+      }
+      a.b {
+        border: 1px solid var(--l);
+        border-radius: 8px;
+        padding: 1px 8px;
+        text-decoration: none;
+        color: var(--a);
+        font-size: 12px;
+        margin-inline-end: auto;
+      }
+      .ltr {
+        direction: ltr;
+        flex-wrap: nowrap;
+      }
+      .ltr input {
+        min-width: 0;
+        width: 0;
+      }
+      .ltr b {
+        flex: none;
+        margin: 0;
+        min-width: 42px;
+        font-size: 12px;
+      }
+      .ctr {
+        justify-content: center;
+        direction: ltr;
+      }
+      .hd button {
+        margin-inline-start: auto;
+        background: none;
+        border: 0;
+        color: #fff;
+        padding: 0 6px;
+      }
+      .grp b {
+        color: #fff;
+      }
+      #prog {
+        max-width: 660px;
+        margin: 0 auto 10px;
+        padding: 10px 14px;
+        border-radius: 10px;
+        background: var(--a);
+        color: #fff;
+        text-align: center;
+      }
+      #prog::before {
+        content: "";
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        margin-inline-end: 8px;
+        border: 2px solid #fff;
+        border-top-color: transparent;
+        border-radius: 50%;
+        animation: s 1s linear infinite;
+      }
+      @keyframes s {
+        to {
+          rotate: 360deg;
+        }
+      }
+      .ok {
+        color: var(--g);
+      }
+      .no {
+        color: var(--r);
+      }
+      .full {
+        position: fixed;
+        inset: 0;
+        background: var(--bg);
+        overflow: auto;
+        z-index: 2;
+        padding: 16px 10px;
+      }
+      .full > div {
+        max-width: 480px;
+        margin: auto;
+      }
+      #login-modal .f {
+        display: grid;
+        gap: 10px;
+        margin-top: 12vh;
+        text-align: center;
+      }
+      dialog {
+        width: min(420px, 94vw);
+        border: 0;
+        padding: 0;
+        background: var(--bg);
+        color: var(--t);
+        border-radius: var(--card-radius);
+      }
+      dialog::backdrop {
+        background: #0008;
+      }
+      #toast {
+        position: fixed;
+        bottom: 12px;
+        inset-inline: 12px;
+        margin: auto;
+        max-width: 460px;
+        background: #111827;
+        color: #fff;
+        border: 1px solid #94a3b8;
+        padding: 8px 14px;
+        border-radius: 8px;
+        z-index: 4;
+      }
+      dialog {
+        scrollbar-width: none;
+        max-height: 88vh;
+      }
+      dialog::-webkit-scrollbar {
+        display: none;
+      }
+      .ltr input {
+        max-width: 38%;
+      }
+      .ltr b {
+        margin-left: auto !important;
+        text-align: right;
+      }
+      #login-modal {
+        overflow: hidden;
+        overscroll-behavior: none;
+        touch-action: none;
+      }
+      html.login-open,
+      body.login-open {
+        height: 100%;
+        overflow: hidden !important;
+        overscroll-behavior: none;
+        touch-action: none;
+      }
+      body {
+        padding-bottom: 30px;
+      }
+      header {
+        align-items: center;
+        background: linear-gradient(135deg, var(--a), #64748b);
+        color: #fff;
+        border-radius: 16px;
+        padding: 12px 16px;
+        margin-top: 10px;
+        max-width: 660px;
+      }
+      header b {
+        font-size: 19px;
+      }
+      header small {
+        color: #fff;
+        background: #0003;
+        border-radius: 20px;
+        padding: 2px 10px;
+      }
+      nav {
+        background: var(--c);
+        border-radius: 14px;
+        padding: 4px !important;
+        box-shadow: 0 2px 10px #0001;
+      }
+      nav button {
+        border: 0;
+        background: none;
+      }
+      .box {
+        border-radius: var(--card-radius);
+        box-shadow: 0 4px 16px #0f172a14;
+      }
+      .box h2,
+      .box h2.hd {
+        background: linear-gradient(135deg, #64748b, #7b8aa3);
+        color: #fff;
+        padding: 8px 14px;
+        font-size: 13.5px;
+      }
+      .grp {
+        background: linear-gradient(135deg, #64748b, #7b8aa3) !important;
+      }
+      button,
+      input,
+      select {
+        border-radius: var(--button-radius);
+      }
+      button {
+        appearance: none;
+        -webkit-appearance: none;
+        transition:
+          transform 0.15s,
+          filter 0.15s,
+          box-shadow 0.15s;
+      }
+      button:hover {
+        filter: brightness(1.07);
+        border-color: var(--a);
+      }
+      button:active {
+        transform: scale(0.98);
+        border-radius: var(--button-radius);
+        box-shadow: 0 0 0 2px var(--a) inset;
+      }
+      button:focus {
+        border-radius: var(--button-radius);
+      }
+      button:focus-visible {
+        outline: 2px solid var(--a);
+        outline-offset: 1px;
+        border-radius: var(--button-radius);
+      }
+      button.danger {
+        background: var(--r);
+        border-color: var(--r);
+        color: #fff;
+      }
+      .duo {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        padding: 10px;
+      }
+      .duo > div {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        border: 1px solid var(--l);
+        border-radius: 12px;
+        padding: 8px;
+      }
+      .duo b {
+        font-size: 26px;
+        color: var(--a);
+      }
+      .spark {
+        display: block;
+        width: 100%;
+        height: 60px;
+        padding: 0 10px 8px;
+        direction: ltr;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+        padding: 10px 12px;
+      }
+      .pill {
+        font-weight: 600;
+      }
+      header .pill.on {
+        background: #12805c;
+      }
+      header .pill.off {
+        background: #c2392f;
+      }
+      dialog .box {
+        overflow: hidden;
+        margin: 0;
+        border-radius: var(--card-radius);
+      }
+      dialog .box h2.hd {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        border-top-left-radius: var(--card-radius);
+        border-top-right-radius: var(--card-radius);
+        border-bottom-left-radius: 0;
+        border-bottom-right-radius: 0;
+      }
+      .fold {
+        display: flex;
+        width: 100%;
+        justify-content: space-between;
+        background: none;
+        border: 0;
+        color: #fff;
+        padding: 0;
+        font-weight: 700;
+      }
+      pre {
+        direction: ltr;
+        text-align: left;
+        margin: 0;
+        padding: 10px 12px;
+        overflow-x: auto;
+        font-size: 11px;
+        white-space: pre;
+      }
+      h2.fold {
+        cursor: pointer;
+        display: flex;
+        justify-content: space-between;
+        user-select: none;
+      }
+      .arr {
+        font-size: 12px;
+      }
+      .about {
+        margin-top: 18px;
+        font-size: 13px;
+        color: var(--m);
+        line-height: 1.8;
+      }
+      .about p {
+        margin: 8px 0;
+      }
+      .about strong {
+        font-size: 13px;
+        color: var(--t);
+      }
+      .about a {
+        display: flex;
+        gap: 8px;
+        justify-content: center;
+        align-items: center;
+        color: var(--t);
+        text-decoration: none;
+        padding: 4px;
+      }
+      .about svg {
+        color: var(--a);
+      }
+      .about .meta {
+        font-size: 12px;
+      }
+      .sep {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .sep::before,
+      .sep::after {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background: var(--l);
+      }
+      #login-modal .f {
+        min-height: calc(100vh - 32px);
+        min-height: calc(100dvh - 32px);
+        margin-top: 0;
+        padding-bottom: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      #login-modal .about {
+        margin-top: auto;
+        padding-top: 16px;
+      }
+      .about p {
+        margin: 4px 0;
+      }
+      .about .about-contact {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: nowrap;
+        margin: 3px 0;
+      }
+      .about .about-contact a {
+        display: inline-flex;
+        gap: 6px;
+        padding: 2px 4px;
+        white-space: nowrap;
+        direction: ltr;
+      }
+      .about .meta {
+        margin: 3px 0;
+        line-height: 1.7;
+      }
+      .about .meta-build {
+        margin-top: 2px;
+      }
+      .about .meta-date {
+        margin-bottom: 0;
+      }
+      .actionbar {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 12px;
+        direction: rtl;
+      }
+      .actionbar > button {
+        flex: 1 1 auto;
+        min-width: 0;
+        max-width: none;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        hyphens: auto;
+        line-height: 1.3;
+      }
+      .wifi-editor-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 8px;
+        direction: ltr;
+        padding-inline: 10px;
+      }
+      .wifi-editor-row input {
+        width: 100%;
+        min-width: 0;
+        max-width: none;
+        flex: none;
+        padding-inline: 10px;
+        text-align: center;
+      }
+      .wifi-editor-row input:first-child {
+        padding-inline: 8px;
+        font-size: 12.5px;
+      }
+      .wifi-editor-row input:nth-child(2) {
+        padding-inline: 10px;
+      }
+      .wifi-editor-row b {
+        min-width: 0;
+        white-space: nowrap;
+        text-align: center;
+      }
+      .unified-address-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 24px minmax(96px, 132px);
+        gap: 6px;
+        align-items: center;
+        direction: rtl;
+      }
+      .unified-address-row > span {
+        min-width: 0;
+        line-height: 1.35;
+        white-space: nowrap;
+        justify-self: start;
+      }
+      .unified-address-row input[type="checkbox"] {
+        width: 20px;
+        height: 20px;
+        min-width: 0;
+        justify-self: center;
+        flex: none;
+        margin: 0;
+      }
+      .unified-address-row input.ip-compact {
+        width: 100%;
+        min-width: 0;
+        max-width: none;
+        flex: none;
+        margin: 0;
+        text-align: center;
+        direction: ltr;
+      }
+      .action-center {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+      }
+      .mode-actions {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px;
+        direction: rtl;
+        flex-wrap: nowrap;
+      }
+      .mode-actions > button {
+        flex: 0 1 148px;
+        width: 148px;
+        max-width: calc(50% - 5px);
+        min-width: 0;
+        line-height: 1.3;
+      }
+      .wan-toggle-row {
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .check-inline {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        direction: rtl;
+        white-space: nowrap;
+      }
+      .check-inline input {
+        width: 20px;
+        height: 20px;
+        min-width: 20px;
+        flex: none;
+        margin: 0;
+      }
+      .wan-fields {
+        display: grid;
+        gap: 6px;
+        padding: 5px 12px;
+      }
+      .wan-primary-row {
+        display: grid;
+        grid-template-columns: minmax(0, 2fr) minmax(48px, 1fr) minmax(0, 2fr);
+        gap: 6px;
+        direction: rtl;
+      }
+      .wan-dns-row {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+        direction: rtl;
+      }
+      .wan-fields input {
+        width: 100%;
+        min-width: 0;
+        max-width: none;
+        flex: none;
+        text-align: center;
+        direction: ltr;
+        padding-inline: 6px;
+      }
+      .wan-primary-row input:nth-child(2) {
+        padding-inline: 3px;
+      }
+      .check-row {
+        display: flex;
+        justify-content: flex-start;
+        align-items: center;
+        direction: rtl;
+        gap: 9px;
+        padding-inline: 12px;
+      }
+      .check-row input[type="checkbox"] {
+        width: 20px;
+        height: 20px;
+        min-width: 20px;
+        flex: none;
+        margin: 0;
+      }
+      .ap-actionbar {
+        display: grid;
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        gap: 7px;
+        padding: 9px 12px;
+        direction: rtl;
+      }
+      .ap-actionbar > button {
+        width: 100%;
+        min-width: 0;
+        max-width: none;
+        min-height: 42px;
+        padding: 5px 3px;
+        font-size: 11.5px;
+        line-height: 1.25;
+      }
+      .ap-actionbar > button:nth-child(-n + 4) {
+        grid-column: span 3;
+      }
+      .ap-actionbar > button:nth-child(n + 5) {
+        grid-column: span 4;
+      }
+      .diag-layout {
+        display: grid;
+        gap: 8px;
+        padding: 10px 12px;
+      }
+      .diag-actions {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 7px;
+      }
+      .diag-actions > button {
+        width: 100%;
+        min-width: 0;
+        min-height: 40px;
+        padding: 5px 3px;
+        font-size: 11.5px;
+        line-height: 1.25;
+      }
+      .diag-ping {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 76px;
+        gap: 8px;
+        direction: rtl;
+      }
+      .diag-ping input {
+        width: 100%;
+        min-width: 0;
+        height: 36px;
+        text-align: center;
+        direction: ltr;
+      }
+      .diag-ping button {
+        width: 76px;
+        height: 36px;
+        min-width: 76px;
+        flex: none;
+      }
+      .wizard-actions {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 12px;
+        flex-wrap: nowrap;
+      }
+      .wizard-actions > button {
+        flex: 0 1 160px;
+        width: 160px;
+        max-width: calc(50% - 4px);
+        height: 40px;
+        min-width: 0;
+      }
+      @media (min-width: 720px) {
+        .actionbar > button {
+          flex: 1 1 auto;
+        }
+        .ap-actionbar {
+          grid-template-columns: repeat(7, minmax(0, 1fr));
+        }
+        .ap-actionbar > button:nth-child(-n + 4),
+        .ap-actionbar > button:nth-child(n + 5) {
+          grid-column: auto;
+        }
+      }
+      @media (max-width: 420px) {
+        .about .about-contact {
+          gap: 4px;
+        }
+        .about .about-contact a {
+          gap: 4px;
+        }
+        .wifi-editor-row {
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+          gap: 5px;
+        }
+        .wifi-editor-row input {
+          padding-inline: 8px;
+          font-size: 12px;
+        }
+        .wifi-editor-row input:nth-child(2) {
+          padding-inline: 12px;
+        }
+        .wifi-editor-row b {
+          font-size: 11px;
+        }
+        .unified-address-row {
+          grid-template-columns: minmax(0, 1fr) 24px minmax(88px, 112px);
+          gap: 5px;
+        }
+        .unified-address-row > span {
+          font-size: 12px;
+        }
+        .wan-primary-row {
+          grid-template-columns: minmax(0, 2fr) minmax(44px, 1fr) minmax(0, 2fr);
+          gap: 5px;
+        }
+        .wan-fields {
+          padding-inline: 10px;
+        }
+        .mode-actions {
+          gap: 8px;
+        }
+      }
+      button {
+        min-width: 0;
+        max-width: 100%;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        hyphens: auto;
+      }
+      .row > button {
+        flex: 1 1 auto;
+        min-width: 0;
+        max-width: 100%;
+        overflow-wrap: anywhere;
+        hyphens: auto;
+      }
+      .actionbar > button {
+        flex: 1 1 auto;
+        min-width: 0;
+        max-width: none;
+        overflow-wrap: anywhere;
+        hyphens: auto;
+      }
+      .theme-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 8px;
+        padding: 10px 12px;
+      }
+      .theme-grid > button {
+        width: 100%;
+        min-width: 0;
+        max-width: none;
+        padding-inline: 4px;
+        overflow-wrap: anywhere;
+      }
+      .theme-separator {
+        height: 1px;
+        background: var(--l);
+        margin: 0 12px;
+      }
+      #login-modal .f > label {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 8px;
+        line-height: 1.25;
+      }
+      #login-modal #rem {
+        width: 18px;
+        height: 18px;
+        min-width: 18px;
+        margin: 0;
+        padding: 0;
+        transform: translateY(-1px);
+        flex: none;
+      }
+      .box > h2:first-child {
+        margin: -1px -1px 0;
+        border-top-left-radius: var(--card-radius);
+        border-top-right-radius: var(--card-radius);
+        border-bottom-left-radius: 0;
+        border-bottom-right-radius: 0;
+      }
+      dialog {
+        overflow: auto;
+        overscroll-behavior: contain;
+        touch-action: pan-y;
+        -webkit-overflow-scrolling: touch;
+        max-height: 88dvh;
+      }
+      dialog .box > h2:first-child {
+        width: calc(100% + 2px);
+        box-sizing: border-box;
+      }
+      body.modal-locked {
+        position: fixed;
+        top: var(--dlg-scroll-top);
+        left: 0;
+        right: 0;
+        width: 100%;
+        overflow: hidden;
+        overscroll-behavior: none;
+      }
+
+      :root[data-t="graphite"] {
+        --bg: linear-gradient(160deg, #101820, #263541);
+        --c: #1c2a35;
+        --t: #edf4f7;
+        --m: #a3b4bf;
+        --l: #3a4d59;
+        --a: #55a7c8;
+        --g: #54c69c;
+        --r: #ff8d86;
+      }
+      :root[data-t="sapphire"] {
+        --bg: linear-gradient(160deg, #081a3a, #123a70);
+        --c: #10294a;
+        --t: #eff6ff;
+        --m: #a9c5e8;
+        --l: #2b4e77;
+        --a: #69a8ff;
+        --g: #53d3ad;
+        --r: #ff9292;
+      }
+      :root[data-d="spacious"] .row {
+        padding: 10px 14px;
+      }
+      :root[data-d="spacious"] .box {
+        margin-bottom: 14px;
+      }
+      :root[data-r="medium"] .box,
+      :root[data-r="medium"] button,
+      :root[data-r="medium"] input {
+        border-radius: 10px;
+      }
+
+      /* UPDATE-05: keep controls compact; only their labels wrap/shrink. */
+      .row > button,
+      .actionbar > button {
+        flex: 0 1 auto !important;
+        flex-grow: 0 !important;
+        width: auto;
+        min-width: 0;
+        max-width: 100%;
+        padding-inline: 8px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        hyphens: auto;
+        line-height: 1.3;
+      }
+      .actionbar {
+        justify-content: center;
+        align-items: center;
+        gap: 8px;
+      }
+      .row > button:only-child {
+        margin-inline: auto;
+      }
+      .about .about-contact bdi {
+        font-weight: 700;
+      }
+      .about .meta-current {
+        margin-top: 0;
+      }
+
+      /* UPDATE-07 ACTION TINTS: remove this map and .tone-* rules to restore neutral buttons. */
+      .tone-blue {
+        color: var(--t);
+        background: rgba(53, 103, 214, 0.1);
+        border-color: rgba(53, 103, 214, 0.38);
+        box-shadow: inset 0 -2px 0 rgba(53, 103, 214, 0.48);
+      }
+      .tone-cyan {
+        color: var(--t);
+        background: rgba(2, 132, 168, 0.1);
+        border-color: rgba(2, 132, 168, 0.38);
+        box-shadow: inset 0 -2px 0 rgba(2, 132, 168, 0.48);
+      }
+      .tone-green {
+        color: var(--t);
+        background: rgba(18, 128, 92, 0.1);
+        border-color: rgba(18, 128, 92, 0.38);
+        box-shadow: inset 0 -2px 0 rgba(18, 128, 92, 0.48);
+      }
+      .tone-amber {
+        color: var(--t);
+        background: rgba(190, 128, 25, 0.11);
+        border-color: rgba(190, 128, 25, 0.4);
+        box-shadow: inset 0 -2px 0 rgba(190, 128, 25, 0.5);
+      }
+      .tone-purple {
+        color: var(--t);
+        background: rgba(126, 87, 194, 0.1);
+        border-color: rgba(126, 87, 194, 0.38);
+        box-shadow: inset 0 -2px 0 rgba(126, 87, 194, 0.48);
+      }
+      .tone-red {
+        color: var(--t);
+        background: rgba(194, 57, 47, 0.09);
+        border-color: rgba(194, 57, 47, 0.36);
+        box-shadow: inset 0 -2px 0 rgba(194, 57, 47, 0.46);
+      }
+      .tone-neutral {
+        color: var(--t);
+        background: rgba(92, 104, 118, 0.09);
+        border-color: rgba(92, 104, 118, 0.34);
+        box-shadow: inset 0 -2px 0 rgba(92, 104, 118, 0.38);
+      }
+
+      /* UPDATE-07 Wi-Fi layout: password left, SSID right; consistent repeated fields. */
+      /* UPDATE-08: restore original visual order: SSID right, password left; checkbox right of label, IP wide on left */
+      .wifi-editor-row {
+        grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) auto;
+        direction: rtl;
+        gap: 8px;
+      }
+      .wifi-editor-row input:first-child {
+        min-width: 0;
+        text-align: center;
+        font-size: 12.5px;
+        padding-inline: 10px;
+      }
+      .wifi-editor-row input:nth-child(2) {
+        min-width: 0;
+        text-align: center;
+        font-size: 12px;
+        padding-inline: 10px;
+      }
+      .unified-address-row {
+        grid-template-columns: 22px max-content minmax(96px, 1fr);
+        gap: 7px;
+        direction: rtl;
+      }
+      .unified-address-row > span {
+        justify-self: start;
+        white-space: nowrap;
+      }
+      .unified-address-row input[type="checkbox"] {
+        justify-self: center;
+        margin: 0;
+      }
+      .unified-address-row input.ip-compact {
+        width: 100%;
+        min-width: 0;
+        justify-self: stretch;
+      }
+      .wifi-merge-row label {
+        direction: rtl;
+        justify-content: flex-start;
+        gap: 7px;
+      }
+      .confirm-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(132px, 168px));
+        justify-content: center;
+        gap: 10px;
+        padding: 12px;
+      }
+      .confirm-actions > button {
+        width: 100%;
+        min-height: 44px;
+        padding: 9px 12px;
+      }
+      .router-manage {
+        display: inline-flex;
+        align-items: center;
+        padding: 6px 12px;
+        border-radius: var(--button-radius);
+        background: var(--a);
+        border: 1px solid var(--a);
+        color: #fff !important;
+        font-weight: 750;
+        box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.18);
+      }
+      .remote-service-card {
+        padding: 4px 12px;
+      }
+      .remote-service-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 0;
+        border-bottom: 1px solid var(--l);
+      }
+      .remote-service-row:last-child {
+        border-bottom: 0;
+      }
+      .remote-service-row label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        direction: rtl;
+        justify-content: flex-start;
+        white-space: nowrap;
+      }
+      .remote-service-row input[type="checkbox"] {
+        width: 20px;
+        height: 20px;
+        min-width: 20px;
+        margin: 0;
+        flex: none;
+      }
+      .remote-service-endpoint {
+        direction: ltr;
+        text-align: left;
+        white-space: nowrap;
+        font-size: 12px;
+      }
+      .remote-service-hint {
+        padding: 5px 0 9px;
+        color: var(--muted);
+        font-size: 11px;
+      }
+      .tone-red-strong {
+        color: #fff;
+        background: rgba(184, 43, 43, 0.94);
+        border-color: rgba(160, 26, 26, 0.98);
+        box-shadow: inset 0 -2px 0 rgba(110, 12, 12, 0.35);
+      }
+      .tone-red-strong:hover {
+        filter: brightness(1.06);
+      }
+      button:active,
+      button:focus,
+      button:focus-visible {
+        border-radius: var(--button-radius) !important;
+      }
+      button:focus-visible {
+        outline: 0;
+        box-shadow:
+          0 0 0 2px var(--c),
+          0 0 0 4px var(--a);
+      }
+      @media (max-width: 420px) {
+        .wifi-editor-row {
+          grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) auto;
+          gap: 5px;
+        }
+        .wifi-editor-row input:first-child {
+          font-size: 11.5px;
+          padding-inline: 7px;
+        }
+        .wifi-editor-row input:nth-child(2) {
+          font-size: 11px;
+          padding-inline: 7px;
+        }
+        .unified-address-row {
+          grid-template-columns: 21px max-content minmax(88px, 1fr);
+          gap: 5px;
+        }
+        .remote-service-row {
+          grid-template-columns: minmax(0, 1fr) auto;
+          gap: 6px;
+        }
+        .remote-service-endpoint {
+          font-size: 10px;
+        }
+        .confirm-actions {
+          grid-template-columns: repeat(2, minmax(118px, 150px));
+          gap: 8px;
+        }
+      }
+
+      .wifi-editor-row {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+        gap: 8px;
+        padding-inline: 10px;
+        direction: ltr;
+      }
+      .wifi-editor-row input {
+        min-height: 37px;
+        height: 37px;
+        padding-inline: 10px;
+        text-align: center;
+      }
+      .wifi-editor-row input:first-child {
+        padding-inline: 8px;
+        font-size: 12px;
+      }
+      .wifi-editor-row input:nth-child(2) {
+        padding-inline: 10px;
+        font-size: 12.5px;
+      }
+      .wifi-editor-row > b {
+        min-width: 48px;
+        text-align: center;
+        white-space: nowrap;
+      }
+      .unified-address-row {
+        grid-template-columns: max-content 22px minmax(96px, 132px);
+        gap: 6px;
+        direction: rtl;
+      }
+      .unified-address-row input[type="checkbox"] {
+        justify-self: center;
+        margin: 0;
+      }
+      .wifi-merge-row {
+        padding: 7px 12px;
+      }
+      .wifi-merge-row label {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        direction: rtl;
+        gap: 8px;
+        width: max-content;
+        max-width: 100%;
+        font-weight: 600;
+      }
+      .wifi-merge-row input {
+        width: 19px;
+        height: 19px;
+        min-width: 19px;
+        margin: 0;
+        flex: none;
+      }
+      .wifi-section-divider {
+        height: 1px;
+        background: var(--l);
+        margin: 0 12px;
+      }
+      .ap-actionbar {
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        gap: 7px;
+      }
+      .ap-actionbar > button:nth-child(-n + 4) {
+        grid-column: span 3;
+      }
+      .ap-actionbar > button:nth-child(n + 5) {
+        grid-column: span 4;
+      }
+      .diag-actions {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 7px;
+      }
+      .diag-actions > button {
+        min-height: 40px;
+        padding: 5px 3px;
+        font-size: 11px;
+        line-height: 1.25;
+      }
+      .speed-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 7px;
+        padding: 9px 12px;
+        direction: rtl;
+      }
+      .speed-actions > button {
+        width: 100%;
+        min-width: 0;
+        min-height: 40px;
+        padding: 5px 4px;
+        font-size: 11.5px;
+        line-height: 1.25;
+      }
+      @media (min-width: 720px) {
+        .ap-actionbar {
+          grid-template-columns: repeat(7, minmax(0, 1fr));
+        }
+        .ap-actionbar > button:nth-child(-n + 4),
+        .ap-actionbar > button:nth-child(n + 5) {
+          grid-column: auto;
+        }
+      }
+      @media (max-width: 420px) {
+        .wifi-editor-row {
+          gap: 5px;
+          padding-inline: 10px;
+        }
+        .wifi-editor-row input {
+          padding-inline: 7px;
+          font-size: 11.5px;
+        }
+        .wifi-editor-row > b {
+          font-size: 10.5px;
+          min-width: 42px;
+        }
+        .unified-address-row {
+          grid-template-columns: max-content 21px minmax(88px, 112px);
+          gap: 5px;
+        }
+        .diag-actions {
+          gap: 5px;
+        }
+        .diag-actions > button {
+          font-size: 10.5px;
+        }
+        .speed-actions {
+          gap: 5px;
+          padding-inline: 10px;
+        }
+        .speed-actions > button {
+          font-size: 10.5px;
+        }
+      }
+
+      /* UPDATE-08 final cascade: SSID first, password second; checkbox beside RTL label; IP flush left. */
+      .wifi-editor-row {
+        grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) auto !important;
+        direction: rtl !important;
+        gap: 8px !important;
+      }
+      .wifi-editor-row input:first-child {
+        min-width: 0 !important;
+        text-align: center !important;
+        font-size: 12.5px !important;
+        padding-inline: 10px !important;
+      }
+      .wifi-editor-row input:nth-child(2) {
+        min-width: 0 !important;
+        text-align: center !important;
+        font-size: 12px !important;
+        padding-inline: 10px !important;
+      }
+      .unified-address-row {
+        grid-template-columns: 22px max-content minmax(96px, 1fr) !important;
+        gap: 9px !important;
+        direction: rtl !important;
+      }
+      .unified-address-row > span {
+        justify-self: start !important;
+        white-space: nowrap !important;
+      }
+      .unified-address-row input[type="checkbox"] {
+        justify-self: center !important;
+        margin: 0 !important;
+      }
+      .unified-address-row input.ip-compact {
+        width: 100% !important;
+        min-width: 0 !important;
+        justify-self: stretch !important;
+      }
+      .wifi-merge-row label {
+        direction: rtl !important;
+        justify-content: flex-start !important;
+        gap: 9px !important;
+      }
+      @media (max-width: 420px) {
+        .wifi-editor-row {
+          grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) auto !important;
+          direction: rtl !important;
+          gap: 5px !important;
+        }
+        .wifi-editor-row input:first-child {
+          font-size: 11.5px !important;
+          padding-inline: 7px !important;
+        }
+        .wifi-editor-row input:nth-child(2) {
+          font-size: 11px !important;
+          padding-inline: 7px !important;
+        }
+        .unified-address-row {
+          grid-template-columns: 21px max-content minmax(88px, 1fr) !important;
+          gap: 9px !important;
+        }
+      }
+
+      /* UPDATE-09: reverse only Wi-Fi row positions; each field keeps its own prior width. */
+      .wifi-editor-row {
+        grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.35fr) !important;
+        direction: rtl !important;
+      }
+      .wifi-editor-row > b {
+        grid-column: 1;
+        grid-row: 1;
+        justify-self: stretch;
+      }
+      .wifi-editor-row input:nth-child(2) {
+        grid-column: 2;
+        grid-row: 1;
+      }
+      .wifi-editor-row input:first-child {
+        grid-column: 3;
+        grid-row: 1;
+      }
+      @media (max-width: 420px) {
+        .wifi-editor-row {
+          grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.35fr) !important;
+        }
+      }
+      /* Keep the pressed/focus ring rounded exactly like the selected button corner setting. */
+      button:active,
+      button:focus,
+      button:focus-visible {
+        border-radius: var(--button-radius) !important;
+      }
+      button:focus-visible {
+        outline: 0 !important;
+        outline-offset: 0 !important;
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--a) 26%, transparent) !important;
+      }
+      button:active {
+        box-shadow: inset 0 0 0 2px
+          color-mix(in srgb, var(--a) 50%, transparent) !important;
+      }
+      /* Softer red close action in the setup wizard. */
+      .wizard-actions > button.danger {
+        background: color-mix(in srgb, var(--r) 18%, var(--c)) !important;
+        border-color: color-mix(in srgb, var(--r) 42%, var(--l)) !important;
+        color: var(--t) !important;
+      }
+      /* Manual connection: security on the right, password in the middle, SSID on the left. */
+      .manual-connect-fields {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.2fr);
+        gap: 7px;
+        padding: 8px 12px;
+        direction: rtl;
+      }
+      .manual-connect-fields > * {
+        min-width: 0;
+        width: 100%;
+        max-width: none;
+        flex: none;
+      }
+      .manual-connect-actions {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 2px 12px 10px;
+      }
+      .manual-connect-actions > button {
+        min-width: 142px;
+        max-width: 60%;
+      }
+      .nearby-entry {
+        padding: 8px 12px;
+        border-bottom: 1px solid var(--l);
+      }
+      .nearby-main {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(82px, 140px) auto;
+        gap: 7px;
+        align-items: center;
+        direction: ltr;
+      }
+      .nearby-main .nearby-ssid {
+        min-width: 0;
+        text-align: left;
+        overflow-wrap: anywhere;
+        font-weight: 650;
+      }
+      .nearby-main input {
+        width: 100%;
+        min-width: 0;
+        height: 34px;
+        padding: 5px 7px;
+        text-align: center;
+        direction: auto;
+      }
+      .nearby-main button {
+        min-width: 66px;
+        padding: 6px 9px;
+      }
+      .nearby-meta {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        -webkit-overflow-scrolling: touch;
+        direction: ltr;
+        justify-content: flex-start;
+        padding-top: 6px;
+        font-size: 11px;
+        color: var(--muted);
+        scrollbar-width: thin;
+      }
+      .nearby-meta span {
+        white-space: nowrap;
+      }
+      .backup-panel {
+        display: grid;
+        gap: 10px;
+        padding: 10px 12px;
+      }
+      .backup-panel button {
+        width: 100%;
+        min-height: 42px;
+      }
+      .backup-warning {
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.6;
+      }
+      .cron-editor {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(130px, 180px) auto;
+        gap: 8px;
+        align-items: center;
+        direction: rtl;
+      }
+      .cron-editor button {
+        min-width: 110px;
+      }
+
+      @media (max-width: 420px) {
+        .manual-connect-fields {
+          grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr) minmax(
+              0,
+              1.1fr
+            );
+          gap: 5px;
+          padding-inline: 8px;
+        }
+        .manual-connect-fields input,
+        .manual-connect-fields select {
+          padding-inline: 6px;
+          font-size: 11.5px;
+        }
+        .manual-connect-actions > button {
+          min-width: 128px;
+        }
+      }
+
+      /* UI V17 */
+      :root:not([data-t]) {
+        --bg: #eef1fb;
+        --c: #fff;
+        --t: #161a3a;
+        --m: #666d92;
+        --l: #e1e4f4;
+        --a: #4f46e5;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-t]) {
+          --bg: #0a0d1f;
+          --c: #141936;
+          --t: #eef0ff;
+          --m: #9aa1c9;
+          --l: #272e57;
+          --a: #7c74ff;
+        }
+      }
+      :root {
+        --a2: color-mix(in srgb, var(--a) 55%, #06b6d4);
+        --grad: linear-gradient(120deg, var(--a), var(--a2));
+        --sh: 0 10px 30px -14px color-mix(in srgb, var(--a) 45%, transparent);
+      }
+      body {
+        font-family:
+          "SF Arabic", "Noto Sans Arabic", "Segoe UI", system-ui, Tahoma,
+          sans-serif;
+        font-size: 14.5px;
+        -webkit-tap-highlight-color: transparent;
+        padding-bottom: 30px;
+      }
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        background:
+          radial-gradient(
+            60% 40% at 100% 0,
+            color-mix(in srgb, var(--a) 22%, transparent),
+            transparent
+          ),
+          radial-gradient(
+            55% 40% at 0 100%,
+            color-mix(in srgb, var(--a2) 20%, transparent),
+            transparent
+          );
+      }
+      main,
+      header,
+      nav {
+        max-width: 720px;
+        padding-inline: 12px;
+      }
+      header {
+        align-items: center;
+        padding-block: 16px 4px;
+        gap: 10px;
+      }
+      header > b {
+        font-size: 23px;
+        font-weight: 800;
+        margin-inline-end: auto;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      header > b::before,
+      #login-modal h1::before {
+        content: "";
+        width: 38px;
+        height: 38px;
+        border-radius: 12px;
+        background: var(--grad) center;
+        box-shadow: var(--sh);
+        background-image:
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' stroke='white' stroke-width='2' fill='white'%3E%3Cpath fill='none' d='M20 9L9 27h22zM20 9v12L9 27M20 21l11 6'/%3E%3Ccircle cx='20' cy='9' r='3'/%3E%3Ccircle cx='9' cy='27' r='3'/%3E%3Ccircle cx='31' cy='27' r='3'/%3E%3Ccircle cx='20' cy='21' r='3'/%3E%3C/svg%3E"),
+          var(--grad);
+      }
+      .pill {
+        padding: 5px 12px;
+        border-radius: 99px;
+        border: 1px solid var(--l);
+        background: var(--c);
+        color: var(--t);
+      }
+      header .pill.on,
+      header .pill.off {
+        color: #fff;
+        border: 0;
+      }
+      header .pill::before {
+        content: "●";
+        margin-inline-end: 6px;
+        font-size: 10px;
+      }
+      nav {
+        position: sticky;
+        top: 8px;
+        z-index: 1;
+        margin-block: 10px 14px;
+        gap: 4px;
+        padding: 6px;
+        width: calc(100% - 20px);
+        background: color-mix(in srgb, var(--c) 82%, transparent);
+        backdrop-filter: blur(16px);
+        border: 1px solid var(--l);
+        border-radius: calc(var(--card-radius) + 4px);
+        box-shadow: var(--sh);
+      }
+      nav button {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+        padding: 8px 0;
+        font-size: 11.5px;
+        font-weight: 700;
+        color: var(--m);
+        border-radius: var(--card-radius);
+      }
+      nav button::before {
+        content: "";
+        width: 22px;
+        height: 22px;
+        background: currentColor;
+        -webkit-mask: var(--i) center/contain no-repeat;
+        mask: var(--i) center/contain no-repeat;
+      }
+      nav [aria-selected="true"] {
+        background: var(--grad);
+        color: #fff;
+        box-shadow: var(--sh);
+      }
+      button,
+      input,
+      select {
+        border-radius: var(--button-radius);
+        min-height: 40px;
+        padding: 8px 14px;
+        transition:
+          border-color 0.15s,
+          box-shadow 0.15s,
+          transform 0.1s;
+      }
+      input,
+      select {
+        background: color-mix(in srgb, var(--c) 92%, var(--a));
+      }
+      input:focus,
+      select:focus {
+        border-color: var(--a);
+        box-shadow: 0 0 0 4px color-mix(in srgb, var(--a) 20%, transparent);
+        outline: 0;
+      }
+      input[type="checkbox"],
+      input[type="radio"] {
+        min-height: 0;
+        width: 19px;
+        height: 19px;
+        flex: none !important;
+        min-width: 0 !important;
+        padding: 0;
+        accent-color: var(--a);
+      }
+      button {
+        font-weight: 600;
+      }
+      button:hover {
+        border-color: var(--a);
+      }
+      button:active {
+        transform: scale(0.96);
+      }
+      .p {
+        background: var(--grad);
+        border: 0;
+        box-shadow: var(--sh);
+      }
+      .box {
+        border-radius: var(--card-radius);
+        box-shadow: var(--sh);
+        margin-bottom: 16px;
+      }
+      .box h2,
+      .grp,
+      h2.hd,
+      .grp {
+        background: linear-gradient(
+          90deg,
+          color-mix(in srgb, var(--a) 14%, var(--c)),
+          var(--c)
+        ) !important;
+        color: var(--t);
+        font-size: 15px;
+        font-weight: 800;
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--l);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .box h2::before {
+        content: "";
+        width: 5px;
+        height: 18px;
+        border-radius: 9px;
+        background: var(--grad);
+        flex: none;
+      }
+      .grp b {
+        color: var(--t);
+      }
+      .row {
+        padding: 11px 16px;
+        gap: 10px;
+        border-color: color-mix(in srgb, var(--l) 70%, transparent);
+      }
+      .theme-grid {
+        gap: 10px;
+        padding: 14px;
+      }
+      .theme-grid > button {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 7px;
+        padding-block: 10px;
+        font-size: 12px;
+      }
+      .theme-grid > button::before {
+        content: "";
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: var(--s);
+        border: 2px solid #fff;
+        box-shadow: 0 3px 10px #0004;
+      }
+      .theme-grid > button.p {
+        background: color-mix(in srgb, var(--a) 16%, var(--c));
+        color: var(--t);
+        box-shadow: 0 0 0 2px var(--a);
+      }
+      dialog {
+        border-radius: calc(var(--card-radius) + 4px);
+        box-shadow: 0 30px 80px #0008;
+      }
+      dialog::backdrop {
+        background: #070a1cb0;
+        backdrop-filter: blur(6px);
+      }
+      #toast {
+        border-radius: 16px;
+        padding: 13px 18px;
+        background: #14183a;
+        border: 1px solid var(--a);
+        box-shadow: 0 14px 40px #0006;
+        text-align: center;
+      }
+      #prog {
+        max-width: 696px;
+        margin: 0 auto 12px;
+        padding: 12px 16px;
+        border-radius: 14px;
+        background: var(--grad);
+        color: #fff;
+        font-weight: 700;
+      }
+      #login-modal {
+        background:
+          radial-gradient(90% 55% at 50% 0, #3b35a8, transparent 70%), #080b1d;
+        color: #eef0ff;
+        --c: #151a38;
+        --t: #eef0ff;
+        --m: #c3c9ec;
+        --l: #313966;
+        color-scheme: dark;
+      }
+      #login-modal::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        opacity: 0.09;
+        pointer-events: none;
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' stroke='%2367e8f9' fill='%2367e8f9'%3E%3Cpath fill='none' d='M20 30L90 15L140 80L70 100zM70 100L90 15M70 100L40 160M140 80L160 160M20 30L0 0'/%3E%3Ccircle cx='20' cy='30' r='3'/%3E%3Ccircle cx='90' cy='15' r='3'/%3E%3Ccircle cx='140' cy='80' r='3'/%3E%3Ccircle cx='70' cy='100' r='4'/%3E%3C/svg%3E");
+      }
+      #login-modal .f {
+        position: relative;
+        margin-top: 0;
+        gap: 12px;
+        max-width: 420px;
+      }
+      #login-modal h1 {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        margin: 1vh 0 6px;
+        font-size: 34px;
+        font-weight: 900;
+      }
+      #login-modal h1::before {
+        width: 84px;
+        height: 84px;
+        border-radius: 26px;
+        box-shadow:
+          0 0 0 10px #7c74ff22,
+          0 0 60px #6366f1aa;
+      }
+      #login-modal input:not([type="checkbox"]) {
+        min-height: 52px;
+        font-size: 16px;
+        text-align: center;
+        background: #ffffff0f;
+        border-color: #ffffff26;
+        color: #fff;
+      }
+      #go {
+        min-height: 54px;
+        font-size: 17px;
+        font-weight: 800;
+        color: #fff;
+      }
+      .opts {
+        display: flex;
+        justify-content: center;
+        gap: 28px;
+      }
+      #login-modal .f .opts label {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      .lang {
+        align-self: center;
+        display: flex;
+        gap: 4px;
+        padding: 4px;
+        border: 1px solid var(--l);
+        border-radius: 99px;
+      }
+      .lang button {
+        border: 0;
+        border-radius: 99px;
+        min-height: 34px;
+        background: none;
+      }
+      .lang button[aria-pressed="true"] {
+        background: var(--grad);
+        color: #fff;
+      }
+      header .lang-mini {
+        min-height: 32px;
+        padding: 3px 12px;
+        border-radius: 99px;
+      }
+      #login-modal .about {
+        border-top: 1px solid #ffffff1c;
+      }
+      [dir="ltr"] .actionbar {
+        direction: ltr !important;
+      }
+      @media (max-width: 420px) {
+        .theme-grid {
+          gap: 7px;
+          padding: 10px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+        }
+      }
+
+      body {
+        font-size: 13.5px;
+      }
+      :root[data-f="small"] body {
+        font-size: 12.5px;
+      }
+      :root[data-f="large"] body {
+        font-size: 15px;
+      }
+      button,
+      select,
+      input {
+        min-height: 34px;
+        padding: 6px 10px;
+      }
+      button {
+        font-size: 12px;
+        line-height: 1.3;
+      }
+      :root[data-f="large"] button {
+        font-size: 13px;
+      }
+      :root[data-f="small"] button {
+        font-size: 11px;
+      }
+      .row {
+        padding: 9px 14px;
+        gap: 8px;
+      }
+      .box h2,
+      h2.hd,
+      .grp {
+        font-size: 13.5px;
+        padding: 10px 14px;
+      }
+      #top {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        background: var(--bg);
+        background-attachment: fixed;
+        padding-bottom: 10px;
+        margin-bottom: 8px;
+      }
+      #top nav {
+        position: static;
+        margin-block: 8px 0;
+      }
+      header {
+        padding-top: 10px;
+      }
+      header > b {
+        font-size: 20px;
+      }
+      nav button {
+        font-size: 11px;
+        padding: 6px 0;
+      }
+      main .grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+      }
+      main .grid > button {
+        flex: 1 1 auto;
+        min-width: calc(25% - 7px);
+        white-space: nowrap;
+        padding-inline: 9px;
+        font-size: 11.5px;
+      }
+      .ap-actionbar > button {
+        font-size: 10.5px;
+        min-height: 36px;
+      }
+      .mode-actions > button:not(.p) {
+        background: var(--c);
+        color: var(--m);
+        border: 1px solid var(--l);
+        box-shadow: none;
+      }
+      .mode-actions > button.p::before {
+        content: "✓ ";
+        font-weight: 900;
+      }
+      input[type="checkbox"] {
+        appearance: none;
+        -webkit-appearance: none;
+        border: 2px solid var(--m);
+        border-radius: 6px;
+        background: transparent;
+        display: inline-grid;
+        place-content: center;
+      }
+      input[type="checkbox"]:checked {
+        background: var(--a) center/14px no-repeat
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='4'%3E%3Cpath d='M4 12l5 5L20 6'/%3E%3C/svg%3E");
+        border-color: var(--a);
+      }
+      button.ico,
+      a.router-manage {
+        flex: none !important;
+        display: inline-grid;
+        place-items: center;
+        width: 32px !important;
+        height: 32px;
+        min-height: 32px;
+        padding: 0 !important;
+        border-radius: 10px;
+        color: var(--a);
+        background: color-mix(in srgb, var(--a) 14%, var(--c));
+        border: 1px solid color-mix(in srgb, var(--a) 35%, transparent);
+      }
+      .gw-row,
+      .row:has(> [data-a="dev"]) {
+        flex-wrap: nowrap;
+      }
+      .gw-row > b {
+        margin: 0;
+      }
+      .gw-row > small {
+        margin-inline-start: auto;
+      }
+      .row:has(> [data-a="dev"]) > b {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #hn {
+        flex-basis: 100%;
+        display: flex;
+        gap: 6px;
+      }
+      #hn input {
+        flex: 1;
+      }
+      [data-v^="r:"]::before {
+        content: "";
+        display: block;
+        margin: 0 auto 5px;
+        width: 34px;
+        height: 22px;
+        border: 2px solid currentColor;
+        border-radius: 6px;
+        background:
+          linear-gradient(currentColor, currentColor) 50% 6px/20px 2px no-repeat,
+          linear-gradient(currentColor, currentColor) 50% 12px/14px 2px
+            no-repeat;
+      }
+      [data-v="r:medium"]::before {
+        border-radius: 4px;
+      }
+      [data-v="r:sharp"]::before {
+        border-radius: 0;
+      }
+      [data-v="r:round"]::before {
+        border-radius: 11px;
+      }
+      .theme-grid > button {
+        font-size: 11px;
+        padding-block: 8px;
+      }
+      .theme-grid > button::before {
+        width: 28px;
+        height: 28px;
+      }
+      :root[data-t="gold"] {
+        --bg: linear-gradient(160deg, #17130a, #3a2e12);
+        --c: #262010;
+        --t: #fff6dc;
+        --m: #c4b58a;
+        --l: #4d4020;
+        --a: #b8860b;
+        --g: #7ccf8a;
+        --r: #ff8d7a;
+      }
+      :root[data-t="rose"] {
+        --bg: linear-gradient(160deg, #fff0f5, #f6e3ff);
+        --c: #fff;
+        --t: #3d1830;
+        --m: #8a5a78;
+        --l: #f1d3e2;
+        --a: #c02673;
+        --g: #157a57;
+        --r: #b92f2f;
+      }
+      :root[data-t="mint"] {
+        --bg: linear-gradient(160deg, #eefcf6, #dcf3ff);
+        --c: #fff;
+        --t: #0f3329;
+        --m: #54796c;
+        --l: #cdeadd;
+        --a: #0d8f6c;
+        --g: #0d7a50;
+        --r: #bd3b32;
+      }
+      :root[data-t="black"] {
+        --bg: #000;
+        --c: #0e0e12;
+        --t: #f4f4f8;
+        --m: #9b9ba8;
+        --l: #26262f;
+        --a: #3b82f6;
+        --g: #46c99a;
+        --r: #ff8177;
+      }
+      [data-v="t:gold"] {
+        --s: linear-gradient(135deg, #17130a 50%, #b8860b 50%);
+      }
+      [data-v="t:rose"] {
+        --s: linear-gradient(135deg, #f6e3ff 50%, #c02673 50%);
+      }
+      [data-v="t:mint"] {
+        --s: linear-gradient(135deg, #dcf3ff 50%, #0d8f6c 50%);
+      }
+      [data-v="t:black"] {
+        --s: linear-gradient(135deg, #000 50%, #3b82f6 50%);
+      }
+      .gw-row > a.router-manage {
+        margin: 0 !important;
+      }
+      .gw-row > small {
+        margin-inline-start: auto !important;
+        margin-inline-end: 0 !important;
+      }
+      header .lang-mini {
+        color: var(--t);
+      }
+      .gw-row > small {
+        margin: 0 auto 0 0 !important;
+      }
+      [dir="ltr"] .gw-row > small {
+        margin: 0 0 0 auto !important;
+      }
+      a.router-manage {
+        color: var(--a) !important;
+        background: color-mix(in srgb, var(--a) 14%, var(--c)) !important;
+      }
+      .about a[href^="https://wa.me"] svg {
+        color: #25d366 !important;
+      }
+      .about a[href^="tel:"] svg {
+        color: #facc15 !important;
+      }
+      main button.ico,
+      dialog button.ico,
+      main a.router-manage {
+        width: 26px !important;
+        height: 26px !important;
+        min-height: 26px !important;
+        border-radius: 8px;
+      }
+      button.ico svg,
+      a.router-manage svg {
+        width: 18px;
+        height: 18px;
+        display: block;
+      }
+      dialog h2,
+      dialog .box h2.hd,
+      h2.hd {
+        color: var(--t) !important;
+        display: flex !important;
+        align-items: center;
+        gap: 10px;
+        min-height: 46px;
+        padding-block: 8px !important;
+      }
+      h2.hd::before {
+        content: "";
+        width: 5px;
+        height: 18px;
+        border-radius: 9px;
+        background: var(--grad);
+        flex: none;
+      }
+      h2.hd button[data-a="close"],
+      dialog h2 button[data-a="close"] {
+        margin-inline-start: auto;
+        flex: none;
+        width: 28px !important;
+        height: 28px;
+        min-height: 28px;
+        padding: 0 !important;
+        display: grid;
+        place-items: center;
+        font-size: 13px;
+        color: #e5383b !important;
+        background: color-mix(in srgb, #e5383b 12%, var(--c)) !important;
+        border: 1px solid color-mix(in srgb, #e5383b 45%, transparent) !important;
+        border-radius: 8px;
+      }
+      .check-row,
+      .check-inline,
+      .wifi-merge-row label,
+      .remote-service-row label {
+        gap: 10px !important;
+      }
+      .unified-address-row {
+        column-gap: 10px !important;
+      }
+      [dir="ltr"] .check-row,
+      [dir="ltr"] .check-inline,
+      [dir="ltr"] .wifi-merge-row label,
+      [dir="ltr"] .remote-service-row label,
+      [dir="ltr"] .remote-service-row {
+        direction: ltr !important;
+        justify-content: flex-start !important;
+        text-align: left;
+      }
+      [dir="ltr"] .row.unified-address-row {
+        direction: ltr !important;
+        grid-template-columns: 20px minmax(0, 1fr) minmax(88px, 112px) !important;
+      }
+      [dir="ltr"] .unified-address-row > span {
+        justify-self: start !important;
+        white-space: normal !important;
+      }
+      [dir="ltr"] .unified-address-row input[type="checkbox"] {
+        justify-self: start !important;
+      }
+      [dir="ltr"] .row.unified-address-row input.ip-compact {
+        justify-self: end !important;
+      }
+      [dir="ltr"] .ap-actionbar,
+      [dir="ltr"] .speed-actions,
+      [dir="ltr"] .mode-actions,
+      [dir="ltr"] .cron-editor {
+        direction: ltr !important;
+      }
+      .theme-grid > button[data-v^="r:"]::before {
+        width: 36px;
+        height: 24px;
+        border: 2px solid var(--a);
+        box-shadow: none;
+        border-radius: 7px;
+        background:
+          linear-gradient(var(--a), var(--a)) 50% 6px/22px 2px no-repeat,
+          linear-gradient(var(--a), var(--a)) 50% 13px/15px 2px no-repeat;
+      }
+      .theme-grid > button[data-v="r:medium"]::before {
+        border-radius: 4px;
+      }
+      .theme-grid > button[data-v="r:sharp"]::before {
+        border-radius: 0;
+      }
+      .theme-grid > button[data-v="r:round"]::before {
+        border-radius: 12px;
+      }
+
+      nav button:nth-child(1) {
+        --i: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M3%2011l9-8%209%208v10h-6v-6H9v6H3z%27/%3E%3C/svg%3E");
+      }
+      nav button:nth-child(2) {
+        --i: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%2020L15%209m2-6v4m-2-2h4m1%207v4m-2-2h4M7%203v4M5%205h4%27/%3E%3C/svg%3E");
+      }
+      nav button:nth-child(3) {
+        --i: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%203a9%209%200%20100%2018%209%209%200%20000-18zM3%2012h18M12%203c-5%205-5%2013%200%2018%205-5%205-13%200-18%27/%3E%3C/svg%3E");
+      }
+      nav button:nth-child(4) {
+        --i: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M2%208c6-5%2014-5%2020%200M5%2012c4-4%2010-4%2014%200M8.5%2015.5c2-2%205-2%207%200M12%2019h.01%27/%3E%3C/svg%3E");
+      }
+      nav button:nth-child(5) {
+        --i: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M9%203h6v5H9zM3%2016h6v5H3zm12%200h6v5h-6zM12%208v4M6%2016v-4h12v4%27/%3E%3C/svg%3E");
+      }
+      nav button:nth-child(6) {
+        --i: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M14%206a4%204%200%20005%205l-9%209a2%202%200%2001-4-4l9-9a4%204%200%2001-1-1zM14%206a4%204%200%20015-3%27/%3E%3C/svg%3E");
+      }
+      [data-v="t:"] {
+        --s: linear-gradient(135deg, #eef1fb 50%, #141936 50%);
+      }
+      [data-v="t:night"] {
+        --s: linear-gradient(135deg, #0b1020 50%, #5b86ff 50%);
+      }
+      [data-v="t:emerald"] {
+        --s: linear-gradient(135deg, #05201b 50%, #17a67b 50%);
+      }
+      [data-v="t:violet"] {
+        --s: linear-gradient(135deg, #1a1033 50%, #9a6bff 50%);
+      }
+      [data-v="t:sunset"] {
+        --s: linear-gradient(135deg, #ffd9e2 50%, #d9486e 50%);
+      }
+      [data-v="t:ocean"] {
+        --s: linear-gradient(135deg, #d5f5ee 50%, #0284a8 50%);
+      }
+      [data-v="t:graphite"] {
+        --s: linear-gradient(135deg, #101820 50%, #55a7c8 50%);
+      }
+      [data-v="t:sapphire"] {
+        --s: linear-gradient(135deg, #081a3a 50%, #69a8ff 50%);
+      }
+      .row:has(> b + button:last-child) {
+        flex-wrap: nowrap;
+      }
+      .row:has(> b + button:last-child) > b {
+        min-width: 0;
+      }
+      .row:has(> b + button:last-child) > button {
+        flex: none !important;
+        white-space: nowrap !important;
+        overflow-wrap: normal !important;
+        align-self: center;
+      }
+    
+#top{display:flow-root;padding-top:8px}#top header{margin-top:0!important}
+#en{flex-basis:100%;display:flex;gap:6px}#en input{flex:1;min-width:0}#en[hidden]{display:none}
+.row.grp small{color:var(--a);font-weight:700}.row.grp>b{color:var(--a)!important}
+#wiz{counter-reset:st;background:var(--bg)}
+.hero{max-width:660px;margin:4px auto 16px;padding:22px 18px;text-align:center;color:#fff;border-radius:22px;background:linear-gradient(135deg,var(--a),color-mix(in srgb,var(--a) 45%,#06b6d4));box-shadow:0 14px 34px -14px var(--a)}
+.hero svg{width:58px;height:58px;padding:12px;border-radius:18px;background:#ffffff26}.hero h1{margin:10px 0 4px;font-size:22px;color:#fff}.hero p{margin:0 0 14px;font-size:12.5px;opacity:.9}
+.hero div{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.hero span{padding:5px 12px;border-radius:99px;background:#ffffff26;font-size:12px;font-weight:700}
+#wiz .box:not([hidden]){counter-increment:st;border-radius:18px}#wiz .box h2::before{content:counter(st);width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:12px;background:var(--a)}
+#wiz .wizard-actions{display:flex;gap:10px;position:sticky;bottom:0;padding:10px;background:var(--bg)}#wiz .wizard-actions button{flex:1;min-height:44px}
+.hero{margin-bottom:16px!important}.hero span.ok{background:#16a34a}.hero span.no{background:#dc2626}
+#wiz .wizard-actions{position:static;background:none}
+#wiz .hero .chips span{color:#fff!important}#wiz .hero .chips span.no{background:#dc2626!important}#wiz .hero .chips span.ok{background:#16a34a!important}
+.row.grp>b,.row.grp>b small{color:var(--t)!important}.row.grp>small{color:var(--m)!important;font-weight:400!important}
+#wiz .hero .chips span.cab{background:#fff!important;color:#1f2547!important}.cab b.up{color:#15803d}.cab b.down{color:#dc2626}
+.cron-add{display:flex;gap:8px;padding:8px 14px}.cron-add[hidden]{display:none}.cron-add input{flex:1}
+#dlg .box>small.one{white-space:nowrap;font-size:10.5px;text-align:center;padding-inline:4px}
+#main input.sch{flex:none!important;width:22px!important;height:22px;min-width:22px!important;margin:0;align-self:center}.row:has(>input.sch){flex-wrap:nowrap;gap:8px}.row:has(>input.sch)>input[type=time]{min-width:0;flex:1;padding-inline:6px}
+.row.days{flex-wrap:wrap;justify-content:center;gap:6px}.days label{cursor:pointer}#main .days input{position:absolute;opacity:0;width:1px!important;height:1px}
+.days span{display:block;padding:5px 9px;border-radius:99px;border:1px solid var(--l);color:var(--m);font-size:11.5px;font-weight:700}
+.days input:checked+span{background:var(--a);border-color:var(--a);color:#fff}.days button{min-height:28px;padding:3px 10px;font-size:11px}
+#wiz .hero .chips span.cab.up,#wiz .hero .chips span.cab.up b{color:#15803d!important}#wiz .hero .chips span.cab.down,#wiz .hero .chips span.cab.down b{color:#dc2626!important}
+</style>
+  </head>
+  <body>
+    <section id="login-modal" class="full">
+      <div class="f">
+        <h1>Be Mesh</h1>
+        <input id="user" value="admin" dir="ltr" /><input
+          id="pass"
+          placeholder="كلمة مرور الإدارة"
+          type="password"
+          autocapitalize="off"
+          dir="ltr" /><label
+          ><input type="checkbox" id="rem" /> حفظ كلمة المرور</label
+        ><button class="p" id="go">تسجيل الدخول</button>
+        <footer class="about">
+          <div class="sep"><span>حول الواجهة</span></div>
+          <p>تصميم النظام وتطويره: <strong>إياد موسى الدرعاوي</strong></p>
+          <p class="about-contact">
+            <a href="tel:+970569123213"
+              ><svg
+                viewBox="0 0 24 24"
+                width="18"
+                height="18"
+                fill="currentColor"
+                aria-hidden="true">
+                <path
+                  d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.600 21 3 13.400 3 4c0-.6.4-1 1-1h3.500c.6 0 1 .4 1 1 0 1.300.2 2.500.6 3.6.1.3 0 .7-.2 1z" /></svg
+              ><bdi dir="ltr">+970 569 123 213</bdi></a
+            ><a href="https://wa.me/970569123213" target="_blank" rel="noopener"
+              ><svg
+                viewBox="0 0 24 24"
+                width="18"
+                height="18"
+                fill="currentColor"
+                aria-hidden="true">
+                <path
+                  d="M12 2a10 10 0 0 0-8.6 15L2 22l5.100-1.300A10 10 0 1 0 12 2zm0 18a8 8 0 0 1-4.100-1.100l-.3-.2-3 .8.8-2.900-.2-.3A8 8 0 1 1 12 20zm4.400-6c-.2-.1-1.400-.7-1.600-.8s-.4-.1-.5.1-.6.8-.8 1-.3.2-.5.1a6.600 6.600 0 0 1-3.300-2.900c-.2-.4.2-.4.7-1.300.1-.2 0-.3 0-.4l-.8-1.800c-.2-.5-.4-.4-.5-.4h-.5a.9.9 0 0 0-.7.3 2.800 2.800 0 0 0-.9 2.100c0 1.200.9 2.400 1 2.600s1.800 2.700 4.300 3.800c1.600.7 2.200.7 3 .6.5-.1 1.400-.6 1.600-1.100s.2-1 .1-1.100z" /></svg
+              ><bdi dir="ltr">+970 569 123 213</bdi></a
+            >
+          </p>
+          <p class="meta meta-build" dir="ltr">
+            <bdi dir="ltr">Be Mesh 16</bdi> ·
+            <bdi dir="ltr">OpenWrt 25.12.7</bdi> ·
+            <bdi dir="ltr">Linux 4.1.51</bdi>
+          </p>
+          <p class="meta meta-date" dir="rtl">
+            تاريخ التصميم: <bdi dir="ltr">2027/1/3</bdi> · الساعة:
+            <bdi dir="ltr">3:15</bdi> مساءً · اليوم: الجمعة
+          </p>
+        </footer>
+      </div>
+    </section>
+    <div id="top">
+      <header><b>Be Mesh</b><small id="state">…</small></header>
+      <nav id="nav"></nav>
+    </div>
+    <div id="prog" hidden></div>
+    <main id="main"></main>
+    <div id="wiz" class="full" hidden></div>
+    <dialog id="dlg"></dialog>
+    <div id="toast" role="status" hidden></div>
+    <script>
+      const $ = (s) => document.querySelector(s),
+        K = "be-mesh-session-token",
+        E = (s) =>
+          String(s ?? "").replace(
+            /[&<>"']/g,
+            (c) => "&#" + c.charCodeAt(0) + ";",
+          );
+      const store = {
+        get: (k) => {
+          try {
+            return localStorage.getItem(k);
+          } catch {
+            return null;
+          }
+        },
+        set: (k, v) => {
+          try {
+            v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v);
+          } catch {}
+        },
+      };
+      let mgPick = null,
+        lp = sessionStorage.getItem("bm-lp") || store.get("bm-p") || "",
+        tok = sessionStorage.getItem(K),
+        page = +(
+          location.hash.slice(2) ||
+          sessionStorage.getItem("bm-page") ||
+          0
+        ),
+        I = null,
+        nets = null,
+        busy = false,
+        wz = null,
+        offline = false;
+      document.documentElement.classList.toggle("login-open", !tok);
+      document.body.classList.toggle("login-open", !tok);
+      let serverLoaded = false;
+      try {
+        const c = JSON.parse(sessionStorage.getItem("bm-info") || "null");
+        if (
+          tok &&
+          c &&
+          c.token === tok &&
+          c.data &&
+          Date.now() - c.at < 600000
+        ) {
+          I = c.data;
+          if (I.ap) {
+            if (I.ap.wl0) I.ap.wl0.key = "";
+            if (I.ap.wl1) I.ap.wl1.key = "";
+          }
+        }
+      } catch {}
+      const W = "/usr/libexec/ero1-wifi-admin",
+        KEY = "8r6gxkqf",
+        AT = ' autocapitalize="off" autocorrect="off" spellcheck="false" ';
+      const post = async (u, b) => {
+        const r = await fetch(u, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(b),
+        });
+        if (r.status == 401 && b.token) {
+          lock();
+          throw Error("انتهت الجلسة");
+        }
+        const raw = await r.text();
+        let d;
+        try {
+          d = JSON.parse(raw);
+        } catch {
+          d = parseCommandJson(raw, "واجهة API");
+        }
+        if (!d.ok) throw Error(d.message || "فشل الطلب");
+        return d;
+      };
+      const parseCommandJson = (raw, label = "الراوتر") => {
+        const s = String(raw ?? "");
+        for (let start = 0; start < s.length; start++) {
+          if (s[start] != "{") continue;
+          let depth = 0,
+            quote = false,
+            esc = false;
+          for (let i = start; i < s.length; i++) {
+            const c = s[i];
+            if (quote) {
+              if (esc) esc = false;
+              else if (c == "\\") esc = true;
+              else if (c == '\"') quote = false;
+              continue;
+            }
+            if (c == '\"') {
+              quote = true;
+              continue;
+            }
+            if (c == "{") depth++;
+            else if (c == "}") {
+              depth--;
+              if (depth === 0) {
+                try {
+                  const o = JSON.parse(s.slice(start, i + 1));
+                  if (
+                    o &&
+                    typeof o === "object" &&
+                    Object.prototype.hasOwnProperty.call(o, "ok")
+                  ) {
+                    if (!o.ok) throw Error(o.message || "فشل التنفيذ");
+                    return o;
+                  }
+                } catch (err) {
+                  if (
+                    err.message &&
+                    !String(err.message).includes("Unexpected")
+                  )
+                    throw err;
+                  break;
+                }
+              }
+            }
+          }
+        }
+        throw Error(
+          "رد JSON غير صالح من " + label + ": " + s.trim().slice(0, 180),
+        );
+      };
+      const wifiExec = async (write, ...params) => {
+        const d = await post("/cgi-bin/be-mesh-api", {
+          action: "exec",
+          token: tok,
+          command: W,
+          params,
+          write,
+        });
+        return parseCommandJson(d.stdout, "الراوتر");
+      };
+      const wifi = (...params) => wifiExec(true, ...params),
+        wifiRead = (...params) => wifiExec(false, ...params);
+      const remote = async (action) => {
+        const d = await post("/cgi-bin/be-mesh-api", {
+          action: "exec",
+          token: tok,
+          command: "/usr/libexec/ero1-remote-services",
+          params: [action],
+          write: action !== "status",
+        });
+        return parseCommandJson(d.stdout, "خدمة SSH");
+      };
+      let remoteState = { ssh: false, ftpAvailable: false };
+      const net = (...a) => wifi("net", ...a);
+      const toast = (m) => {
+        const t = $("#toast");
+        t.textContent = m;
+        t.hidden = false;
+        clearTimeout(t.x);
+        t.x = setTimeout(() => (t.hidden = true), 5000);
+      };
+      const lock = () => {
+        tok = null;
+        sessionStorage.removeItem(K);
+        sessionStorage.removeItem("bm-info");
+        serverLoaded = false;
+        I = null;
+        document.documentElement.classList.add("login-open");
+        document.body.classList.add("login-open");
+        $("#login-modal").hidden = false;
+        auto();
+      };
+      const box = (h, b) => `<section class="box"><h2>${h}</h2>${b}</section>`,
+        row = (a, b = "") => `<div class="row"><b>${a}</b>${b}</div>`,
+        line = (h) => `<div class="row">${h}</div>`,
+        actionbar = (h) => `<div class="actionbar">${h}</div>`;
+      const ACTION_TINTS = {
+        mode: "tone-cyan",
+        renew: "tone-green",
+        use: "tone-green",
+        saved: "tone-green",
+        join: "tone-green",
+        leave: "tone-red",
+        forget: "tone-red",
+        hide: "tone-amber",
+        radio: "tone-cyan",
+        chd: "tone-blue",
+        wdlg: "tone-purple",
+        tdlg: "tone-amber",
+        best: "tone-blue",
+        best5: "tone-blue",
+        bestboth: "tone-blue",
+        bestchan: "tone-blue",
+        refresh: "tone-cyan",
+        apsave: "tone-green",
+        msw: "tone-green",
+        dns: "tone-cyan",
+        dnsp: "tone-cyan",
+        wall: "tone-green",
+        isolate: "tone-green",
+        sleepon: "tone-green",
+        sleepoff: "tone-red",
+        upnp: "tone-green",
+        pause: "tone-amber",
+        resume: "tone-green",
+        pdlg: "tone-amber",
+        site: "tone-purple",
+        qsite: "tone-purple",
+        appsite: "tone-purple",
+        unsite: "tone-red",
+        diag: "tone-blue",
+        fix: "tone-green",
+        connlog: "tone-cyan",
+        report: "tone-purple",
+        ping: "tone-blue",
+        speed: "tone-cyan",
+        wstatic: "tone-cyan",
+        wdhcp: "tone-green",
+        wsave: "tone-green",
+        reboot: "tone-green",
+        reset: "tone-red",
+        out: "tone-neutral",
+      };
+      const btn = (t, a, v = "", c = "") => {
+        const explicit = String(c || "")
+            .split(/\s+/)
+            .filter(Boolean),
+          hasPrimary = explicit.includes("p") || explicit.includes("danger"),
+          tone = explicit.some((x) => x.startsWith("tone-"))
+            ? ""
+            : !hasPrimary
+              ? ACTION_TINTS[a] || ""
+              : "",
+          cls = [...explicit, tone].filter(Boolean).join(" ");
+        return `<button class="${cls}" data-a="${a}" data-v="${E(v)}">${t}</button>`;
+      };
+      const inp = (id, v = "", p = "") =>
+        `<input id="${id}" value="${E(v)}" placeholder="${p}" aria-label="${p}" dir="auto"${AT}>`;
+      const sm = (v, c = "") =>
+        `<small class="${c}" dir="auto">${E(v || "—")}</small>`;
+      const nm = (c) => c.name || c.host || c.kind || "جهاز " + c.mac.slice(-5),
+        mb = (b) =>
+          b >= 1073741824
+            ? (b / 1073741824).toFixed(2) + " GB"
+            : (b / 1048576).toFixed(2) + " MB";
+      const sig = (r) =>
+          "▂▄▆█".slice(0, r > -55 ? 4 : r > -67 ? 3 : r > -77 ? 2 : 1),
+        g = (b) => (b == "5" ? "5G" : "2.4G");
+      const siteLabel = (x) =>
+        ({
+          "app:youtube": "YouTube — التطبيق والموقع",
+          "app:tiktok": "TikTok — التطبيق والموقع",
+          "app:facebook": "Facebook — التطبيق والموقع",
+          "app:instagram": "Instagram — التطبيق والموقع",
+          "app:snapchat": "Snapchat — التطبيق والموقع",
+        })[x] || x;
+      const groups = (act) =>
+        ["5", "2"]
+          .map(
+            (b) =>
+              `<div class="row grp"><b>شبكات ${g(b)}</b></div>` +
+              ((nets || [])
+                .filter((n) => n.b == b)
+                .map(act)
+                .join("") || line(sm("لا توجد نتائج"))),
+          )
+          .join("");
+      const isRep = () => I.mode == "repeater";
+      const modes = (act, cur) =>
+        `<div class="mode-actions">${btn("كابل الإيثرنت", act, "cable", cur == "cable" ? "p" : "")}${btn("Repeater", act, "repeater", cur == "repeater" ? "p" : "")}</div>` +
+        line(
+          sm(
+            cur == "repeater"
+              ? "الإنترنت من الواي فاي الخارجي، ومنفذ الكابل صار LAN يوزع العناوين."
+              : "الإنترنت من الكابل فقط (WAN).",
+          ),
+        );
+      let spd = "",
+        hist = [],
+        last = null;
+      const check = (id, label, on, tg = "") =>
+        `<div class="row check-row"><input type="checkbox" id="${id}" ${on ? "checked" : ""} data-tg="${tg}"><span dir="rtl">${label}</span></div>`;
+      let sel = "",
+        logOpen = false;
+      const netRow = (n, choose, go, cur) => {
+        const id = n.b + "|" + n.n,
+          open = n.sec == "open",
+          on = cur == id;
+        const pw = go == "zok" ? wz.pw : "";
+        const connect = btn(
+          on ? "اتصال" : "اختيار",
+          on ? go : choose,
+          id,
+          on ? "p" : "",
+        );
+        return `<div class="nearby-entry"><div class="nearby-main"><div class="nearby-ssid" dir="auto">${E(n.n)}</div>${on && !open ? inp("npw", pw, "كلمة المرور") : "<span></span>"}${connect}</div><div class="nearby-meta"><span>${E(sig(+n.r || 0) + " " + (n.r ?? "—") + " dBm")}</span><span>${open ? "مفتوحة" : E(n.sec || "")}</span><span>${E(n.mac || "—")}</span><span>CH: ${E(n.ch || "—")}</span><span>${E(n.width || "—")}</span></div></div>`;
+      };
+      const CHIP_TINTS = {
+        routes: "tone-blue",
+        firewall: "tone-red",
+        ifaces: "tone-cyan",
+        log: "tone-blue",
+        kernel: "tone-purple",
+        pkg: "tone-cyan",
+        startup: "tone-green",
+        cron: "tone-amber",
+        keys: "tone-purple",
+        mounts: "tone-cyan",
+        backup: "tone-green",
+        ps: "tone-blue",
+      };
+      const chips = (l) =>
+        `<div class="grid">${l.map(([k, t]) => btn(t, "sys", k, CHIP_TINTS[k] || "tone-cyan")).join("")}</div>`;
+      const wanDefaults = () => {
+        const live = I?.wanlive || {},
+          saved = (I?.wanc || "").trim().split(/\s+/),
+          c = saved[0] ? saved : [];
+        return {
+          wi: c[0] || live.ip || "",
+          wm: c[1] || live.mask || "24",
+          wg: c[2] || live.gw || "",
+          wd: c[3] || live.dns1 || "",
+          wd2: c[4] || live.dns2 || "",
+        };
+      };
+      const wanFields = (get) =>
+        `<div class="wan-fields"><div class="wan-primary-row">${inp("wi", get("wi"), "عنوان IP")}${inp("wm", get("wm") || "24", "القناع (24)")}${inp("wg", get("wg"), "البوابة الافتراضية")}</div><div class="wan-dns-row">${inp("wd", get("wd"), "DNS الأساسي")}${inp("wd2", get("wd2"), "DNS الثانوي")}</div></div>`;
+      const wanForm = (rn) => {
+        const d = wanDefaults(),
+          auto = !I.wanc;
+        return `<div class="row wan-toggle-row"><label class="check-inline"><input type="checkbox" id="wauto" ${auto ? "checked" : ""} data-tg="wman"><span>DHCP تلقائي</span></label>${rn ? btn("تحديث عنوان كابل الإيثرنت", "renew", "", "p") : ""}</div><div id="wman" ${auto ? "hidden" : ""}>${wanFields((k) => d[k])}<div class="row ctr">${btn("حفظ إعدادات الكابل", "wsave", "", "p")}</div></div>`;
+      };
+      const rate = (b) => ((b * 8) / 1e6).toFixed(b * 8 < 1e7 ? 2 : 1);
+      function graph() {
+        const top = Math.max(125000, ...hist.map((h) => h[0])),
+          pts = (k) =>
+            hist.map((h, i) => `${i * 10},${58 - (h[k] / top) * 54}`).join(" "),
+          n = hist.at(-1) || [0, 0];
+        return `<div class="duo"><div><small>↓ تنزيل</small><b>${rate(n[0])}</b><small>Mbps</small></div><div><small>↑ رفع</small><b>${rate(n[1])}</b><small>Mbps</small></div></div><svg viewBox="0 0 290 60" preserveAspectRatio="none" class="spark" role="img" aria-label="سرعة الإنترنت خلال آخر دقائق"><polyline points="${pts(0)}" fill="none" stroke="var(--a)" stroke-width="2"/><polyline points="${pts(1)}" fill="none" stroke="var(--g)" stroke-width="2"/></svg>`;
+      }
+      function sample() {
+        if (last && I.time > last.time) {
+          const d = I.time - last.time;
+          hist.push([
+            Math.max(0, I.rx - last.rx) / d,
+            Math.max(0, I.tx - last.tx) / d,
+          ]);
+          if (hist.length > 30) hist.shift();
+        }
+        last = { time: I.time, rx: I.rx, tx: I.tx };
+      }
+      function chanDlg(x) {
+        shown = null;
+        const d = $("#dlg"),
+          list = x == "both" ? ["wl0", "wl1"] : [x];
+        d.innerHTML =
+          `<div tabindex="-1" autofocus><section class="box">` +
+          head("اختيار القناة") +
+          list
+            .map((w) => {
+              const five = w == "wl0";
+              let c = (I.chans[w] || "").trim().split(/\s+/).filter(Boolean);
+              if (!c.length)
+                c = five
+                  ? ["36", "40", "44", "48", "149", "153", "157", "161", "165"]
+                  : ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11"];
+              const val = (n) => (five && n != "165" ? n + "/80" : n);
+              return `<div class="row grp"><b>${five ? "5G" : "2.4G"}</b></div><div class="grid">${btn("تلقائي", "setch", w + "|", I.ap[w].chan ? "" : "p")}${c.map((n) => btn(n, "setch", w + "|" + val(n), I.ap[w].chan == val(n) ? "p" : "")).join("")}</div>`;
+            })
+            .join("") +
+          "</section></div>";
+        if (!d.open) showDialog(d);
+      }
+      async function speed() {
+        const set = (h) => {
+            spd = h;
+            if ($("#sp")) $("#sp").innerHTML = h;
+          },
+          U = "https://speed.cloudflare.com/",
+          opt = { cache: "no-store" },
+          cell = (t, b) =>
+            `<div><small>${t}</small><b>${b ? rate(b) : "…"}</b><small>Mbps${b ? " = " + (b / 1e6).toFixed(1) + " ميجابايت/ث" : ""}</small></div>`;
+        try {
+          let t = performance.now();
+          await fetch(U + "__down?bytes=0", opt);
+          const ping = Math.round(performance.now() - t);
+          const show = (d, u) =>
+            set(
+              `<div class="duo">${cell("↓ التنزيل", d)}${cell("↑ الرفع", u)}</div><div class="row ctr"><small>زمن الاستجابة ${ping} ms</small></div>`,
+            );
+          show();
+          let got = 0,
+            dl = 0;
+          t = performance.now();
+          while (performance.now() - t < 8000) {
+            const rd = (
+              await fetch(U + "__down?bytes=25000000", opt)
+            ).body.getReader();
+            for (;;) {
+              const { done, value } = await rd.read();
+              if (done) break;
+              got += value.length;
+              dl = got / ((performance.now() - t) / 1000);
+              show(dl);
+              if (performance.now() - t > 8000) {
+                rd.cancel();
+                break;
+              }
+            }
+          }
+          let sent = 0,
+            ul = 0;
+          const chunk = new Uint8Array(1e6);
+          t = performance.now();
+          while (performance.now() - t < 6000) {
+            await fetch(U + "__up", {
+              method: "POST",
+              body: chunk,
+              mode: "no-cors",
+            });
+            sent += chunk.length;
+            ul = sent / ((performance.now() - t) / 1000);
+            show(dl, ul);
+          }
+        } catch {
+          set(
+            '<div class="row ctr"><small class="no">تعذر القياس. تأكد من اتصال هذا الجهاز بالإنترنت.</small></div>',
+          );
+        }
+      }
+      function render(forceRender = false) {
+        $("#nav").innerHTML = [
+          ["الرئيسية", 0],
+          ["إعداد", "w"],
+          ["الإنترنت", 1],
+          ["الواي فاي", 2],
+          ["الشبكة", 3],
+          ["الأدوات", 4],
+        ]
+          .map(([t, i]) =>
+            btn(t, i == "w" ? "wizard" : "tab", i).replace(
+              "<button",
+              `<button aria-selected="${i === page}"`,
+            ),
+          )
+          .join("");
+        if (!I) return;
+        $("#prog").hidden = !I.busy;
+        $("#prog").textContent =
+          I.step +
+          (I.busy
+            ? " — قد تنقطع شبكة الواي فاي، وتعود خلال 30 ثانية تقريباً"
+            : "");
+        const L = I.links,
+          S = I.sys,
+          A = I.ap,
+          l = I.lan,
+          on = I.clients.filter((c) => c.online);
+        const con = I.busy
+          ? "جاري الاتصال…"
+          : L.length
+            ? "متصل بـ " + L.map((x) => x.n).join(" و ")
+            : "لا يوجد اتصال لاسلكي خارجي";
+        const st = $("#state");
+        st.textContent =
+          I.inet === true
+            ? "متصل بالإنترنت"
+            : I.inet === false
+              ? "غير متصل بالإنترنت"
+              : "جاري الفحص";
+        st.className =
+          "pill " + (I.inet === true ? "on" : I.inet === false ? "off" : "");
+        let h = "";
+        if (page == 0)
+          h =
+            box("السرعة الآن", graph()) +
+            box(
+              "الحالة",
+              row("الإنترنت اللاسلكي", sm(con)) +
+                row(
+                  "الساعة",
+                  sm(
+                    new Date(I.time * 1000).toLocaleTimeString(
+                      store.get("bm-lang") == "en" ? "en-US" : "ar",
+                    ),
+                  ),
+                ) +
+                row(
+                  "الوصول إلى الإنترنت",
+                  `<small id="home-inet-state" class="${I.inet ? "ok" : I.inet === false ? "no" : ""}">${I.inet == null ? "جاري الفحص" : I.inet ? "متصل" : "غير متصل"}</small>`,
+                ) +
+                row(
+                  "حالة الكابل",
+                  `<small id="home-cable-state" class="${I.cable ? "ok" : "no"}">${I.cable ? "متصل" : "غير متصل"}</small>`,
+                ) +
+                row("وظيفة المنفذ", sm(I.mode == "repeater" ? "LAN" : "WAN")) +
+                row(
+                  "استهلاك الإنترنت منذ التشغيل",
+                  sm("↓ " + mb(I.rx) + "  ↑ " + mb(I.tx)),
+                ) +
+                row("عنوان الكابل", sm(S.eth)) +
+                (S.gw
+                  ? `<div class="row gw-row"><b>البوابة الافتراضية</b><a class="router-manage" target="_blank" rel="noopener" href="http://${E(S.gw.split(" ")[0])}" aria-label="إدارة الموجّه" title="إدارة الموجّه"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6"/></svg></a>${sm(S.gw)}</div>`
+                  : row("البوابة الافتراضية", sm(""))) +
+                row("عنوان الراوتر", sm(l.ip)) +
+                row(
+                  "مدة التشغيل",
+                  sm(
+                    `${(S.up / 86400) | 0} يوم ${((S.up % 86400) / 3600) | 0} س ${((S.up % 3600) / 60) | 0} د`,
+                  ),
+                ) +
+                row("الذاكرة المتاحة", sm(S.mem + " MB")) +
+                row("حمل المعالج", sm(S.load)) +
+                line(
+                  `<div class="action-center">${btn("المزيد من المعلومات", "more", "", "p")}</div>`,
+                ),
+            ) +
+            (I.wan.length
+              ? box(
+                  "الشبكات الخارجية المتصلة",
+                  I.wan
+                    .map(
+                      (w) =>
+                        row(
+                          `${E(w.ssid)} ${sm(g(w.b))}`,
+                          sm(w.rssi && w.rssi + " dBm"),
+                        ) +
+                        [
+                          ["IP", w.ip],
+                          ["البوابة", w.gw],
+                          ["BSSID", w.bssid],
+                          ["القناة", w.chan],
+                        ]
+                          .map(([a, b]) => row(a, sm(b)))
+                          .join(""),
+                    )
+                    .join(""),
+                )
+              : "") +
+            box(
+              "الشبكات التي يبثها الجهاز",
+              I.air
+                .map(
+                  (n) =>
+                    row(
+                      `${E(n.ssid)} ${sm(g(n.b))}`,
+                      sm(n.on ? n.n + " أجهزة" : "البث متوقف"),
+                    ).replace('class="row', 'class="row grp') +
+                    [
+                      ["MAC", n.mac],
+                      ["القناة", n.chan],
+                      ["الحماية", n.sec],
+                    ]
+                      .map(([a, b]) => row(a, sm(b)))
+                      .join(""),
+                )
+                .join(""),
+            ) +
+            box(
+              `الأجهزة (${on.length} على الواي فاي)` +
+                (isRep() && I.clients.some((c) => c.wired)
+                  ? ` (${I.clients.filter((c) => c.wired).length} عبر الكابل)`
+                  : ""),
+              I.clients
+                .filter((c) => c.online || c.wired || c.name || c.blocked)
+                .map((c) =>
+                  row(
+                    `${E(nm(c))} ${sm(c.blocked ? "محظور" : c.paused ? "موقوف مؤقتاً" : c.online || c.wired ? c.band : "غير متصل لاسلكياً")}`,
+                    sm(c.ip) +
+                      btn(
+                        '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM12 11v6M12 7h.01"/></svg>',
+                        "dev",
+                        c.mac,
+                        "ico",
+                      ).replace("<button", '<button aria-label="معلومات"'),
+                  ),
+                )
+                .join("") || line(sm("لا توجد أجهزة")),
+            );
+        if (page == 1)
+          h =
+            box(
+              "وضع الجهاز",
+              modes("mode", isRep() ? "repeater" : "cable") +
+                (isRep()
+                  ? check("apk", "إبقاء شبكتي تبث أثناء الاتصال", I.apsta)
+                  : ""),
+            ) +
+            (isRep()
+              ? ""
+              : box(
+                  "حالة الكابل",
+                  row(
+                    "الكابل",
+                    `<small id="wan-cable-state" class="${I.cable ? "ok" : "no"}">${I.cable ? "متصل" : "غير متصل"}</small>`,
+                  ) +
+                    row(
+                      "الوصول إلى الإنترنت",
+                      `<small id="wan-inet-state" class="${I.inet ? "ok" : I.inet === false ? "no" : ""}">${I.inet == null ? "جاري الفحص" : I.inet ? "متصل" : "غير متصل"}</small>`,
+                    ) +
+                    row("العنوان", sm(S.eth)) +
+                    wanForm(true),
+                )) +
+            (!isRep()
+              ? ""
+              : box(
+                  "الاتصالات الحالية",
+                  L.map((x) =>
+                    row(
+                      `${E(x.n)} ${sm(g(x.b))}`,
+                      sm(
+                        !x.ok ? "بلا إنترنت" : x.active ? "متصلة" : "احتياط",
+                        !x.ok ? "no" : x.active ? "ok" : "",
+                      ) +
+                        (x.active
+                          ? ""
+                          : btn(
+                              "استخدمها",
+                              "use",
+                              x.b == "5" ? "wl0" : "wl1",
+                              "p",
+                            )) +
+                        btn("فصل", "leave", x.b == "5" ? "wl0" : "wl1"),
+                    ),
+                  ).join("") +
+                    (L.length
+                      ? I.saved
+                          .filter(
+                            (n) => !L.some((x) => x.n == n.n && x.b == n.b),
+                          )
+                          .map((n) =>
+                            row(
+                              `${E(n.n)} ${sm(g(n.b))}`,
+                              sm("احتياط") +
+                                btn("استخدمها", "saved", n.b + "|" + n.n),
+                            ),
+                          )
+                          .join("")
+                      : "") || line(sm(con)),
+                ) +
+                box(
+                  "سجل الشبكات السابقة",
+                  I.saved
+                    .map((n) =>
+                      row(
+                        `${E(n.n)} ${sm(g(n.b))}`,
+                        (L.some((x) => x.n == n.n && x.b == n.b)
+                          ? sm("متصلة", "ok")
+                          : btn("اتصال", "saved", n.b + "|" + n.n, "p")) +
+                          btn("نسيان", "forget", n.n),
+                      ),
+                    )
+                    .join("") || line(sm("تُحفظ الشبكة بعد أول اتصال ناجح")),
+                )) +
+            (!isRep()
+              ? ""
+              : box(
+                  "الشبكات القريبة",
+                  line(
+                    btn("بحث", "scan", "", "p") +
+                      btn("مسح النتائج", "clear-scan", ""),
+                  ) +
+                    (nets ? groups((n) => netRow(n, "pick", "pgo", sel)) : ""),
+                ) +
+                box(
+                  "اتصال يدوي أو بشبكة مخفية",
+                  `<div class="manual-connect-fields"><select id="sec" aria-label="نوع الحماية"><option value="wpa2">WPA2</option><option value="wpa">WPA</option><option value="mix">WPA/WPA2</option><option value="open">بدون</option></select>${inp("k", "", "كلمة المرور")}${inp("s", "", "اسم الشبكة")}</div><div class="manual-connect-actions">${btn("اتصال", "join", "", "p")}</div>`,
+                )) +
+            `<section class="box"><h2>سجل الاتصال</h2>${(I.log.length ? [...I.log].reverse().slice(0, logOpen ? undefined : 4) : ["لا توجد أحداث مسجلة حالياً"]).map((x) => line(sm(x))).join("")}${I.log.length > 4 ? line(btn(logOpen ? "عرض أقل" : "المزيد", "logt", "", "p")) : ""}</section>`;
+        if (page == 2) {
+          const card = (i, t, name, key) => {
+            const m = i == "m",
+              a = A[m ? "wl0" : i],
+              ip = i == "wl0" && !I.single ? I.ip5 : I.lan.ip;
+            return box(
+              t,
+              `<div class="row wifi-editor-row">${inp("n-" + i, name, "اسم الشبكة")}${inp("p-" + i, key, "كلمة المرور")}<b class="${key ? "ok" : "no"}">${key ? "محمية" : "مفتوحة"}</b></div><div class="row unified-address-row"><input type="checkbox" id="u-${i}" data-ad="${i}" ${I.single ? "checked" : ""}><span>عنوان موحد للشبكة</span><input class="ip-compact" id="ad-${i}" value="${E(ip)}" ${I.single ? "disabled" : ""} dir="ltr" aria-label="عنوان الشبكة"></div>` +
+                (m
+                  ? `<div class="wifi-merge-row"><label><input type="checkbox" id="mg" ${I.merged != null ? "checked" : ""}><span>دمج الشبكتين في اسم واحد</span></label></div><div class="wifi-section-divider"></div>`
+                  : "") +
+                `<div class="ap-actionbar">${btn(a.hidden ? "إظهار الشبكة" : "إخفاء الشبكة", "hide", m ? "both" : i, a.hidden ? "p" : "")}${btn(a.off ? "تشغيل البث" : "إيقاف البث", "radio", m ? "both" : i, a.off ? "p" : "")}${btn("القنوات", "chd", m ? "both" : i)}${btn("عرض القناة", "wdlg", m ? "both" : i)}${btn("قوة البث", "tdlg", m ? "both" : i)}${m ? btn("فحص أفضل القنوات", "bestboth") : btn("فحص أفضل قناة", "bestchan", i)}${btn("حفظ", m ? "msw" : "apsave", i, "p")}</div>`,
+            );
+          };
+          h =
+            card("wl0", "5G", A.wl0.name, A.wl0.key) +
+            card("wl1", "2.4G", A.wl1.name, A.wl1.key) +
+            card(
+              "m",
+              "الشبكة الموحدة",
+              I.merged ?? "BeMesh-XKQF-ERO1",
+              I.merged != null ? A.wl0.key : KEY,
+            );
+        }
+        if (page == 3) {
+          const tools = box(
+            "التوجيه والحماية",
+            chips([
+              ["routes", "التوجيه الثابت"],
+              ["firewall", "الجدار الناري"],
+              ["ifaces", "الواجهات"],
+            ]),
+          );
+          const auto =
+            l.dhcp == "on" && l.s == "100" && l.e == "200" && l.h == "12";
+          h =
+            tools +
+            box(
+              "الشبكة المحلية (داخل المنزل)",
+              line(
+                sm(
+                  "عنوان الراوتر وتوزيع العناوين على أجهزتك. ألغِ العلامة للتعديل يدوياً.",
+                ),
+              ) +
+                line(inp("lip", l.ip, "عنوان الراوتر")) +
+                check("lauto", "توزيع العناوين تلقائياً (DHCP)", auto, "lman") +
+                `<div id="lman" ${auto ? "hidden" : ""}><div class="row">${inp("ls", l.s, "من")}${inp("le", l.e, "إلى")}${inp("lh", l.h, "ساعات")}</div>` +
+                check("loff", "إيقاف توزيع العناوين كلياً", l.dhcp == "off") +
+                "</div>" +
+                `<div class="row ctr">${btn("حفظ", "lan", "", "p")}</div>`,
+            ) +
+            box(
+              "الإنترنت عبر الكابل (WAN)",
+              line(
+                sm("العنوان الذي يأخذه الراوتر من المودم أو الراوتر الرئيسي."),
+              ) + wanForm(),
+            ) +
+            box(
+              "DNS",
+              line(
+                inp("dns", I.dns, "مثال: 1.1.1.1 9.9.9.9") +
+                  btn("حفظ", "dns", "", "p"),
+              ) +
+                actionbar(
+                  btn("تلقائي", "dnsp", "", (I.dns || "") === "" ? "p" : "") +
+                    btn(
+                      "Cloudflare",
+                      "dnsp",
+                      "1.1.1.1 1.0.0.1",
+                      (I.dns || "") == "1.1.1.1 1.0.0.1" ? "p" : "",
+                    ) +
+                    btn(
+                      "Google",
+                      "dnsp",
+                      "8.8.8.8 8.8.4.4",
+                      (I.dns || "") == "8.8.8.8 8.8.4.4" ? "p" : "",
+                    ) +
+                    btn(
+                      "حجب الإعلانات",
+                      "dnsp",
+                      "94.140.14.14 94.140.15.15",
+                      (I.dns || "") == "94.140.14.14 94.140.15.15" ? "p" : "",
+                    ) +
+                    btn(
+                      "العائلة الآمنة",
+                      "dnsp",
+                      "1.1.1.3 1.0.0.3",
+                      (I.dns || "") == "1.1.1.3 1.0.0.3" ? "p" : "",
+                    ),
+                ),
+            ) +
+            box(
+              "توجيه المنافذ",
+              I.fwd.map((f) => row(sm(f), btn("حذف", "unfwd", f))).join("") +
+                line(
+                  `<select id="fp"><option>tcp</option><option>udp</option></select>` +
+                    inp("fe", "", "المنفذ الخارجي") +
+                    inp("fi", "", "IP الجهاز") +
+                    inp("fn", "", "المنفذ الداخلي") +
+                    btn("إضافة", "fwd", "", "p"),
+                ),
+            ) +
+            box(
+              "الحماية",
+              row(
+                "حجب الوصول إلى الراوتر من جهة الإنترنت",
+                btn(
+                  I.wall ? "إيقاف" : "تشغيل",
+                  "wall",
+                  I.wall ? "off" : "on",
+                  I.wall ? "tone-red" : "tone-green",
+                ),
+              ) +
+                row(
+                  "عزل أجهزة Wi-Fi عن بعضها",
+                  btn(
+                    I.isolate ? "إيقاف" : "تشغيل",
+                    "isolate",
+                    I.isolate ? "off" : "on",
+                    I.isolate ? "tone-red" : "tone-green",
+                  ),
+                ) +
+                line(sm("اسم اللوحة المحلي: bemesh.lan")),
+            ) +
+            box(
+              "وقت النوم (قطع الإنترنت)",
+              line(
+                `<input type="checkbox" class="sch" id="slon" aria-label="تفعيل" ${I.sleep ? "checked" : ""}><input type="time" id="s1" value="${I.sleep.split(" ")[0] || "23:00"}"><input type="time" id="s2" value="${I.sleep.split(" ")[1] || "06:00"}">` +
+                  btn("حفظ", "sleepon", "", "p"),) + dayRow("sl", I.sleep.split(" ")[3]) +
+                line(
+                  sm(
+                    I.sleep
+                      ? I.synced
+                        ? "مفعّل"
+                        : "ينتظر ضبط الساعة"
+                      : "متوقف",
+                  ),
+                ),
+            ) +
+            box("إعادة تشغيل الراوتر المجدولة", line(`<input type="checkbox" class="sch" id="rbon" aria-label="تفعيل" ${rbTime ? "checked" : ""}><input type="time" id="rbt" value="${rbTime || "03:00"}"><button class="p" data-rb="save" ${rbKnown ? "" : "disabled"}>حفظ</button>`) + dayRow("rb", rbDays) + line(sm(rbTime ? "مفعّل" : "متوقف"))) + box(
+              "UPnP",
+              row(
+                "UPnP " + (I.upnp ? "يعمل" : "متوقف"),
+                btn(
+                  I.upnp ? "إيقاف" : "تشغيل",
+                  "upnp",
+                  I.upnp ? "off" : "on",
+                  I.upnp ? "tone-red" : "tone-green",
+                ),
+              ) + I.maps.map((m) => line(sm(m))).join(""),
+            ) +
+            box(
+              "DMZ",
+              line(
+                inp("dmz", I.dmz, "IP الجهاز (فارغ = إيقاف)") +
+                  btn("حفظ", "dmz", "", "p"),
+              ),
+            ) +
+            box(
+              "حجب المواقع والتطبيقات",
+              line(
+                sm(
+                  "يحجب النطاقات المرتبطة بالموقع والتطبيق على الأجهزة التي تستخدم DNS الراوتر.",
+                ),
+              ) +
+                I.sites
+                  .map((x) => row(sm(siteLabel(x)), btn("إزالة", "unsite", x)))
+                  .join("") +
+                line(
+                  inp("st", "", "example.com") +
+                    btn("حجب الموقع", "site", "", "p"),
+                ) +
+                actionbar(
+                  [
+                    ["youtube", "YouTube"],
+                    ["tiktok", "TikTok"],
+                    ["facebook", "Facebook"],
+                    ["instagram", "Instagram"],
+                    ["snapchat", "Snapchat"],
+                  ]
+                    .map(([k, t]) =>
+                      btn(
+                        t,
+                        "appsite",
+                        k,
+                        I.sites.includes("app:" + k) ? "p" : "",
+                      ),
+                    )
+                    .join(""),
+                ),
+            );
+        }
+        if (page == 4)
+          h =
+            box(
+              "أقسام النظام",
+              chips([
+                ["log", "سجل النظام"],
+                ["kernel", "سجل النواة"],
+                ["pkg", "البرامج"],
+                ["startup", "بدء التشغيل"],
+                ["cron", "المهام المجدولة"],
+                ["keys", "مفاتيح SSH"],
+                ["mounts", "التخزين"],
+                ["backup", "النسخ الاحتياطي"],
+                ["ps", "العمليات"],
+              ]),
+            ) +
+            box(
+              "التوجيه عند انقطاع الإنترنت",
+              check("cap", "توجيه المستخدم إلى صفحة الراوتر", I.captive) +
+                line(
+                  sm(
+                    "عند انقطاع الإنترنت تُفتح صفحة الراوتر على الأجهزة المتصلة.",
+                  ),
+                ),
+            ) +
+            box(
+              "الساعة",
+              row(
+                "وقت الجهاز",
+                sm(
+                  new Date(I.time * 1000).toLocaleString(
+                    store.get("bm-lang") == "en" ? "en-US" : "ar",
+                    { hour12: true },
+                  ),
+                ),
+              ) +
+                row(
+                  "الحالة",
+                  sm(
+                    I.synced ? "تمت المزامنة" : "بانتظار اتصال الإنترنت",
+                    I.synced ? "ok" : "",
+                  ),
+                ) +
+                line(sm("المزامنة التلقائية ستتم تلقائياً عند توفر الإنترنت.")),
+            ) +
+            box(
+              "خدمات الوصول",
+              `<div class="remote-service-card">
+   <div class="remote-service-row"><label><input type="checkbox" disabled><span>Server FTP</span></label><div class="remote-service-endpoint">غير مثبت · 21/TCP</div></div>
+   <div class="remote-service-row"><label><input type="checkbox" id="remote-ssh" data-remote="ssh" ${remoteState.ssh ? "checked" : ""}><span>Server SSH</span></label><div class="remote-service-endpoint"><bdi>${E(I.lan.ip)}</bdi> : 22/TCP</div></div>
+   <div class="remote-service-hint">SSH متاح على المنفذ 22. استخدم SCP المشفر لنقل الملفات؛ خادم FTP غير مضمّن في هذه النسخة.</div>
+  </div>`,
+            ) +
+            box(
+              "التشخيص",
+              `<div class="diag-layout"><div class="diag-actions">${btn("فحص الإنترنت", "diag")}${btn("إصلاح الإنترنت", "fix")}${btn("السجل", "connlog")}${btn("تقرير النظام", "report")}</div><div class="diag-ping">${inp("ph", "1.1.1.1", "العنوان")}${btn("Ping", "ping", "", "p")}</div></div>` +
+                '<pre id="out" dir="auto" style="white-space:pre-wrap;padding:0 12px"></pre>',
+            ) +
+            box(
+              "المظهر",
+              `<div class="theme-grid">${[
+                ["", "تلقائي"],
+                ["night", "ليلي"],
+                ["emerald", "زمردي"],
+                ["violet", "بنفسجي"],
+                ["sunset", "غروب"],
+                ["ocean", "محيط"],
+                ["graphite", "فحمي"],
+                ["sapphire", "ياقوتي"],
+                ["gold", "ذهبي"],
+                ["rose", "وردي"],
+                ["mint", "نعناعي"],
+                ["black", "أسود"],
+              ]
+                .map(([k, t]) =>
+                  btn(
+                    t,
+                    "theme",
+                    "t:" + k,
+                    (store.get("bm-t") || "") == k ? "p" : "",
+                  ),
+                )
+                .join("")}</div><div class="theme-separator"></div>` +
+                actionbar(
+                  btn(
+                    "تصميم مريح",
+                    "theme",
+                    "d:",
+                    (store.get("bm-d") || "") == "" ? "p" : "",
+                  ) +
+                    btn(
+                      "تصميم مدمج",
+                      "theme",
+                      "d:compact",
+                      store.get("bm-d") == "compact" ? "p" : "",
+                    ) +
+                    btn(
+                      "تصميم واسع",
+                      "theme",
+                      "d:spacious",
+                      store.get("bm-d") == "spacious" ? "p" : "",
+                    ),
+                ) +
+                `<div class="theme-separator"></div><div class="theme-grid">${[
+                  ["", "زوايا ناعمة"],
+                  ["medium", "متوسطة"],
+                  ["sharp", "حادة"],
+                  ["round", "دائرية"],
+                ]
+                  .map(([k, t]) =>
+                    btn(
+                      t,
+                      "theme",
+                      "r:" + k,
+                      (store.get("bm-r") || "") == k ? "p" : "",
+                    ),
+                  )
+                  .join("")}</div>`,
+            ) +
+            box(
+              "حجم الخط",
+              actionbar(
+                [
+                  ["", "عادي"],
+                  ["small", "صغير"],
+                  ["large", "كبير"],
+                ]
+                  .map(([k, t]) =>
+                    btn(
+                      t,
+                      "theme",
+                      "f:" + k,
+                      (store.get("bm-f") || "") == k ? "p" : "",
+                    ),
+                  )
+                  .join(""),
+              ),
+            ) +
+            box(
+              "سرعة الإنترنت",
+              `<div id="sp">${spd}</div><div class="speed-actions">${btn("بدء القياس", "speed", "", "p")}${btn("تحديث حالة الاتصال", "refresh", "", "tone-cyan")}</div>` +
+                line(sm("يقيس السرعة كما تصل إلى هذا الجهاز.")),
+            ) +
+            box(
+              "كلمة مرور الإدارة",
+              line(
+                inp("cp", "", "الحالية") +
+                  inp("np", "", "الجديدة") +
+                  btn("تغيير", "admin", "", "p"),
+              ),
+            ) +
+            box(
+              "النظام",
+              actionbar(
+                btn("إعادة التشغيل", "reboot", "", "tone-green") +
+                  btn("مسح كل الإعدادات", "reset", "", "tone-red") +
+                  btn("خروج", "out", "", "tone-neutral"),
+              ),
+            );
+        const f = document.activeElement,
+          dirty = [...document.querySelectorAll("#main input")].some(
+            (i) => i.value != i.defaultValue || i.checked != i.defaultChecked,
+          );
+        if (
+          forceRender ||
+          (!(
+            dirty ||
+            (f && /INPUT|SELECT/.test(f.tagName) && $("#main").contains(f))
+          ) &&
+            !$("#out")?.textContent)
+        )
+          replaceMain(h);
+      }
+      function replaceMain(markup) {
+        const main = $("#main"),
+          y = window.scrollY,
+          oldHeight = main.offsetHeight,
+          oldMin = main.style.minHeight;
+        main.style.minHeight = Math.max(oldHeight, window.innerHeight) + "px";
+        main.innerHTML = markup;
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            window.scrollTo(0, y);
+            main.style.minHeight = oldMin;
+            requestAnimationFrame(() => {
+              if (Math.abs(window.scrollY - y) > 3) window.scrollTo(0, y);
+            });
+          }),
+        );
+      }
+      const force = () => {
+        document.activeElement?.blur();
+        render(true);
+      };
+      let dlgScrollY = 0;
+      function showDialog(d) {
+        if (!d.open) {
+          dlgScrollY = window.scrollY || 0;
+          document.body.style.setProperty(
+            "--dlg-scroll-top",
+            `-${dlgScrollY}px`,
+          );
+          document.body.classList.add("modal-locked");
+          d.showModal();
+        }
+      }
+      function restoreDialogScroll() {
+        document.body.classList.remove("modal-locked");
+        document.body.style.removeProperty("--dlg-scroll-top");
+        window.scrollTo(0, dlgScrollY);
+      }
+      $("#dlg").addEventListener("close", restoreDialogScroll);
+      const head = (t) =>
+        `<h2 class="hd">${t}<button data-a="close" aria-label="إغلاق">✕</button></h2>`;
+      let shown = null;
+      function dev(m) {
+        shown = () => dev(m);
+        const c = I.clients.find((x) => x.mac == m),
+          d = $("#dlg");
+        if (!c) return;
+        d.innerHTML =
+          `<div tabindex="-1" autofocus>` +
+          `<section class="box">` +
+          head("معلومات الجهاز المتصل") + `<div class="row name-row"><b>اسم الجهاز</b>${sm(nm(c))}<button class="ico" data-a="edit" data-v="en" aria-label="تعديل"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg></button><div id="en" hidden>${inp("dn", c.name || nm(c), "الاسم الجديد") + btn("حفظ", "name", m, "p")}</div></div>` +
+          [
+            ["MAC", c.mac],
+            ["IP", c.ip],
+            ["الشبكة", c.online || c.wired ? c.band : "غير متصل لاسلكياً"],
+            ["النوع", c.kind],
+            ["الإشارة", c.signal && c.signal + " dBm"],
+            ["مدة الاتصال", c.secs && Math.floor(c.secs / 60) + " دقيقة"],
+            ["التنزيل", mb(c.down)],
+            ["الرفع", mb(c.up)],
+            ["مجموع البيانات", mb(c.up + c.down)],
+            ["حد السرعة", c.limit && c.limit + " Mbps"],
+          ]
+            .map(([a, b]) => row(a, sm(b)))
+            .join("") +
+          actionbar(
+            btn("تحديد السرعة", "edit", "es", "tone-cyan") +
+              (c.paused
+                ? btn("استئناف الإنترنت", "resume", m, "tone-green")
+                : btn("إيقاف الإنترنت بالمدة", "pdlg", m, "tone-amber")) +
+              btn(
+                c.blocked ? "رفع الحظر" : "حظر",
+                c.blocked ? "unblock" : "block",
+                m,
+                c.blocked ? "tone-green" : "tone-red",
+              ) +
+              btn(
+                c.frozen ? "إلغاء تثبيت IP" : "تثبيت IP",
+                c.frozen ? "unfreeze" : "freeze",
+                m,
+                c.frozen ? "tone-cyan" : "tone-purple",
+              ),
+          ) +
+          `<div id="es" hidden>${line(inp("sp", c.limit, "السرعة Mbps (فارغ = بلا حد)") + btn("حفظ", "limit", m, "p"))}</div>` +
+          "</section></div>";
+        if (!d.open) showDialog(d);
+      }
+      function more() {
+        shown = more;
+        const S = I.sys,
+          V = I.dev,
+          d = $("#dlg");
+        d.innerHTML =
+          `<div tabindex="-1" autofocus><section class="box">` +
+          head("معلومات الجهاز") +
+          `<div class="row name-row"><b>اسم الجهاز</b>${sm(V.name)}${btn('<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>', "edit", "hn", "ico").replace("<button", '<button aria-label="تعديل"')}<div id="hn" hidden>${inp("hname", V.name, "اسم بالإنجليزية") + btn("حفظ", "hostname", "", "p")}</div></div>` +
+          [
+            ["الطراز", "Amazon eero (ERO1)"],
+            ["إصدار البرمجة", V.build],
+            ["إصدار النظام الحالي", V.os || "OpenWrt"],
+            ["إصدار الواجهة", "Be Mesh 16"],
+            ["النواة (Kernel)", V.kernel],
+            ["المعمارية", V.arch],
+            ["أنوية المعالج", V.cores],
+            ["حمل المعالج", S.load],
+            ["الذاكرة الكلية", V.mem + " MB"],
+            ["الذاكرة المتاحة", S.mem + " MB"],
+            [
+              "مدة التشغيل",
+              `${(S.up / 86400) | 0} يوم ${((S.up % 86400) / 3600) | 0} س ${((S.up % 3600) / 60) | 0} د`,
+            ],
+            ["عنوان اللوحة", I.lan.ip],
+            ["عنوان الكابل", S.eth],
+            ["البوابة الحالية", S.gw],
+            ["أجهزة الواي فاي", I.clients.filter((c) => c.online).length],
+            ["شبكات محفوظة", I.saved.length],
+            ["MAC الكابل", V.eth],
+            ["MAC 5G", V.mac5],
+            ["MAC 2.4G", V.mac2],
+          ]
+            .map(([a, b]) => row(a, sm(b)))
+            .join("") +
+          "</section></div>";
+        if (!d.open) showDialog(d);
+      }
+      function connectionLogDlg() {
+        shown = connectionLogDlg;
+        const d = $("#dlg"),
+          S = I?.sys || {},
+          logs = Array.isArray(I?.log) ? [...I.log].reverse() : [],
+          links = Array.isArray(I?.links) ? I.links : [];
+        const status =
+          I?.inet === true
+            ? "متصل بالإنترنت"
+            : I?.inet === false
+              ? "غير متصل"
+              : "قيد الفحص";
+        const source =
+          I?.mode === "repeater" ? "Repeater / Wi-Fi خارجي" : "كابل / WAN";
+        const current = links.length
+          ? links
+              .map(
+                (x) =>
+                  `${x.n} (${g(x.b)}) — ${x.active ? "نشطة" : x.ok ? "متاحة" : "بلا إنترنت"}`,
+              )
+              .join(" · ")
+          : "لا يوجد اتصال خارجي مسجل";
+        const facts = [
+          ["الحالة الحالية", status],
+          ["وضع الاتصال", source],
+          ["الاتصالات الخارجية", current],
+          ["عنوان الكابل", S.eth || "—"],
+          ["البوابة الحالية", S.gw || "—"],
+          [
+            "وقت آخر قراءة",
+            I?.time
+              ? new Date(I.time * 1000).toLocaleString(
+                  store.get("bm-lang") == "en" ? "en-US" : "ar",
+                  { hour12: true },
+                )
+              : "—",
+          ],
+        ];
+        d.innerHTML =
+          `<div tabindex="-1" autofocus><section class="box">` +
+          head("سجل الاتصال والتشخيص") +
+          line(sm("تحديث تلقائي كل 3 ثوانٍ أثناء فتح هذه البطاقة.")) +
+          facts.map(([a, b]) => row(a, sm(b))).join("") +
+          `<div class="row grp"><b>الأحداث المسجلة</b></div>` +
+          (logs.length
+            ? logs.map((x) => line(sm(x))).join("")
+            : line(sm("لا توجد أحداث مسجلة حالياً"))) +
+          `</section></div>`;
+        if (!d.open) showDialog(d);
+      }
+      let pending = null;
+      function ask(params) {
+        pending = params;
+        shown = null;
+        const d = $("#dlg");
+        d.innerHTML =
+          `<section class="box">` +
+          head("التحويل إلى الإنترنت اللاسلكي") +
+          line(
+            "الكابل موصول. عند الاتصال بالشبكة الخارجية يصبح الواي فاي مصدر الإنترنت، ويبقى الكابل احتياطياً يعمل إذا انقطع الواي فاي.",
+          ) +
+          line(btn("متابعة الاتصال", "go", "", "p") + btn("إلغاء", "close")) +
+          "</section>";
+        if (!d.open) showDialog(d);
+      }
+      $("#dlg").onclick = (e) => {
+        if (e.target.id == "dlg") e.target.close();
+      };
+      const look = () => {
+        for (const k of ["t", "d", "r", "f"]) {
+          const x = store.get("bm-" + k);
+          x
+            ? (document.documentElement.dataset[k] = x)
+            : delete document.documentElement.dataset[k];
+        }
+      };
+      const syncThemeButtons = () =>
+        document.querySelectorAll("#main button[data-a=theme]").forEach((b) => {
+          const [k, val] = b.dataset.v.split(":");
+          b.classList.toggle("p", (store.get("bm-" + k) || "") === (val || ""));
+        });
+      look();
+      function wizard() {
+        const w = wz,
+          rp = w.src == "wifi",
+          wd = wanDefaults();
+        $("#wiz").hidden = false;
+        const net_ = (n, k, vn, vk, l) =>
+            `<div class="row wifi-editor-row">${inp(n, vn, "اسم الشبكة")}${inp(k, vk, "كلمة المرور")}<b>${l}</b></div>`,
+          sel = w.pick ? w.pick.slice(2) : "";
+        $("#wiz").innerHTML =
+          "<div>" +
+          box(
+            "الإعداد الأولي",
+            line(
+              "اضبط أسماء شبكات Wi-Fi الداخلية وكلمات المرور الخاصة بها. تطبق الإعدادات بعد الضغط على «حفظ وتشغيل».",
+            ),
+          ) +
+          box(
+            "وضع الجهاز",
+            modes("zsrc", rp ? "repeater" : "cable").replace(
+              'data-v="repeater"',
+              'data-v="wifi"',
+            ),
+          ) +
+          (rp
+            ? box(
+                "الشبكة الخارجية المحددة",
+                (sel
+                  ? row(E(sel), sm(g(w.pick[0])))
+                  : line(sm("لم تحدد شبكة بعد"))) +
+                  `<div class="row ctr">${btn("اختيار شبكة خارجية", "zopen", "", "p")}</div>`,
+              )
+            : "") +
+          box(
+            "شبكات Wi-Fi الداخلية",
+            net_("z5", "k5", w.n5, w.k5, "5G") +
+              net_("z2", "k2", w.n2, w.k2, "2.4G") +
+              net_("zn", "zk", w.mn, w.k, "موحدة") +
+              `<div class="wifi-merge-row"><label><input type="checkbox" id="zm" ${w.m ? "checked" : ""}><span>دمج الشبكتين في اسم واحد</span></label></div><div class="wifi-section-divider"></div>` +
+              line(`<small id="zmt">${mergeText(w.m, w.mn)}</small>`),
+          ) +
+          box(
+            "كلمة مرور صفحة الدخول",
+            `<div class="row ltr">${inp("za", w.ap, "كلمة مرور جديدة")}<span dir="rtl" style="flex:1;text-align:center"><small>الكلمة السابقة</small><br><bdi>${E(lp || "غير معروفة")}</bdi></span>${btn("نفس كلمة الشبكة", "zsame", "", "p")}</div>`,
+          ) +
+          box(
+            "العنوان وDHCP",
+            line(
+              sm(
+                "اترك العلامة ليتم الضبط تلقائياً، أو ألغِها لتعديل الإعدادات يدوياً.",
+              ),
+            ) +
+              check("zd", "DHCP تلقائي", !w.man, "zman") +
+              `<div id="zman" ${w.man ? "" : "hidden"}>` +
+              (rp
+                ? ""
+                : line(sm("الإنترنت عبر الكابل")) +
+                  wanFields((k) => w.f[k] ?? wd[k])) +
+              line(sm("الشبكة المحلية")) +
+              line(
+                inp("zip", w.f.zip ?? I.lan.ip, "عنوان الراوتر") +
+                  inp("zs", w.f.zs ?? I.lan.s, "من") +
+                  inp("ze", w.f.ze ?? I.lan.e, "إلى") +
+                  inp("zh", w.f.zh ?? I.lan.h, "ساعات"),
+              ) +
+              "</div>",
+          ) +
+          `<div class="wizard-actions">${btn("إغلاق", "zclose", "", "tone-red-strong")}${btn("حفظ وتشغيل", "zdone", "", "p")}</div>` +
+          "</div>";
+      }
+      const mergeText = (m, n) =>
+        m
+          ? `الدمج مفعّل. ستظهر شبكة واحدة باسم ${E(n)}`
+          : "الدمج غير مفعّل. ستبقى شبكتا 5G و2.4G منفصلتين.";
+      const TITLES = {
+        ifaces: "الواجهات",
+        routes: "جدول التوجيه",
+        firewall: "الجدار الناري",
+        log: "سجل النظام",
+        kernel: "سجل النواة",
+        ps: "العمليات",
+        mounts: "التخزين ونقاط التحميل",
+        startup: "بدء التشغيل",
+        cron: "المهام المجدولة",
+        keys: "مفاتيح SSH",
+        backup: "النسخ الاحتياطي",
+        pkg: "البرامج",
+      };
+      let backupPending = null;
+      const backupCommand = async (...params) => {
+        const d = await post("/cgi-bin/be-mesh-api", {
+          action: "exec",
+          token: tok,
+          command: "/usr/libexec/ero1-backup-admin",
+          params,
+          write: true,
+        });
+        return parseCommandJson(d.stdout, "خدمة النسخ الاحتياطي");
+      };
+      const downloadBackup = async (name) => {
+        const r = await fetch("/cgi-bin/be-mesh-api", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "download-backup", token: tok, name }),
+        });
+        if (!r.ok) {
+          let x = {};
+          try {
+            x = await r.json();
+          } catch {}
+          throw Error(x.message || "تعذر تنزيل النسخة");
+        }
+        const blob = await r.blob(),
+          url = URL.createObjectURL(blob),
+          a = document.createElement("a");
+        a.href = url;
+        a.download = name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+      };
+      const uploadBackup = async (file) => {
+        if (!file || file.size > 5242880)
+          throw Error("حجم النسخة يجب ألا يتجاوز 5 ميجابايت");
+        const stamp = new Date()
+            .toISOString()
+            .replace(/[-:TZ.]/g, "")
+            .slice(0, 14),
+          name = "be-mesh-config-import-" + stamp + ".tar.gz",
+          buf = new Uint8Array(await file.arrayBuffer()),
+          chunk = 9000;
+        let first = true;
+        toast("جاري رفع ملف النسخة وفحصه...");
+        for (let i = 0; i < buf.length; i += chunk) {
+          const part = buf.subarray(i, Math.min(i + chunk, buf.length));
+          let raw = "";
+          for (let j = 0; j < part.length; j++)
+            raw += String.fromCharCode(part[j]);
+          const b64 = btoa(raw);
+          await backupCommand(first ? "upload0" : "upload", name, b64);
+          first = false;
+        }
+        await backupCommand("validate-upload", name);
+        const plan = await backupCommand("plan-restore", name);
+        const fact = (plan.facts || []).find((f) =>
+          (f.label || "").includes("رمز التأكيد"),
+        );
+        if (!fact?.value) throw Error("لم يرجع الخادم رمز تأكيد للاستعادة");
+        backupPending = { name, challenge: fact.value };
+        toast("تم فحص النسخة. راجع حدود الاستعادة ثم أكد التنفيذ.");
+        sysDlg("backup");
+      };
+      function confirmDlg(k) {
+        shown = null;
+        const d = $("#dlg"),
+          r = k == "reboot";
+        d.innerHTML =
+          `<div tabindex="-1" autofocus><section class="box">` +
+          head(r ? "إعادة التشغيل" : "إعدادات المصنع") +
+          line(
+            r
+              ? "هل تريد إعادة تشغيل الجهاز؟"
+              : "هل تريد مسح كل الإعدادات والعودة إلى إعدادات المصنع؟",
+          ) +
+          `<div class="confirm-actions">${btn("نعم", "yes", k, "p")}${btn("إلغاء", "close", "", "danger")}</div></section></div>`;
+        showDialog(d);
+      }
+      async function sysDlg(k, res) {
+        shown = null;
+        const d = $("#dlg"),
+          show = (body) => {
+            d.innerHTML =
+              `<div tabindex="-1" autofocus><section class="box">` +
+              head(TITLES[k]) +
+              body +
+              "</section></div>";
+            if (!d.open) showDialog(d);
+          };
+        const pre = (t) => `<pre dir="ltr">${E(t)}</pre>`,
+          go = (t, v, c = "") => btn(t, "sysdo", v, c);
+        if (k == "backup") {
+          const pending = backupPending,
+            body = `<div class="backup-panel">${line(sm("أنشئ نسخة قابلة للتنزيل تحتوي إعدادات Be Mesh وكلمات مرور Wi-Fi والحجب وعناوين WAN والمهام المجدولة. تعامل معها ككلمة مرور سرية."))}${btn("نسخ احتياطي لإعدادات Be Mesh", "backup-create", "", "tone-green")}<div class="divider"></div><b>استعادة نسخة محفوظة</b><input id="backup-file" type="file" accept=".gz,.tgz,.tar.gz,application/gzip"><div class="backup-warning">تتضمن النسخة إعدادات Be Mesh، وأسماء وكلمات مرور الشبكات المحفوظة، والحجب وWAN والمهام. لا تشمل إعدادات network وrpcd وwireless وdropbear الأساسية أو معايرة الراديو؛ وتبقى هذه كما هي عند الاستعادة. لن يتم إعادة تشغيل الجهاز تلقائياً.</div>${pending ? `<div class="row"><b>النسخة التي تم التحقق منها</b>${sm(pending.name)}</div><div class="row"><b>رمز التأكيد</b><input id="backup-challenge" value="${E(pending.challenge)}" dir="ltr" readonly></div>${btn("تأكيد الاستعادة", "backup-apply", "", "tone-red-strong")}${btn("إلغاء الاستعادة", "backup-cancel", "", "tone-neutral")}` : ""}</div>`;
+          show(body);
+          return;
+        }
+        if (k == "pkg") {
+          const names = String(res?.details || "")
+              .split("\n")
+              .filter(
+                (l) =>
+                  /^[A-Za-z0-9]/.test(l) &&
+                  !/^(WARNING|ERROR|OK:|fetch)/.test(l),
+              ),
+            op = res?.op,
+            short = (n) => n.split(" ")[0].replace(/-\d[\w.~+]*(-r\d+)?$/, "");
+          show(
+            `<div class="row"><input id="sv" placeholder="اسم البرنامج" value="${E(res?.term || "")}"${AT} dir="ltr">${btn("📁", "pick-file", "", "p")}<input type="file" id="apkf" accept=".apk" hidden></div><div class="row ctr">${go("بحث", "pkg:search", "p")}${go("تثبيت", "pkg:install")}${go("المثبتة", "pkg:list")}${go("تحديث القوائم", "pkg:update")}</div>` +
+              (res
+                ? line(sm(res.message)) +
+                  (names.length
+                    ? names
+                        .map((n) =>
+                          row(
+                            `<bdi dir="ltr">${E(n)}</bdi>`,
+                            op == "list"
+                              ? go("إزالة", "pkg:remove/" + short(n))
+                              : go("تثبيت", "pkg:install/" + short(n)),
+                          ),
+                        )
+                        .join("")
+                    : res.details
+                      ? `<pre dir="ltr">${E(res.details)}</pre>`
+                      : "")
+                : line(sm("ما يُثبت هنا يبقى في الذاكرة حتى إعادة التشغيل."))),
+          );
+          return;
+        }
+        show(line(sm("جاري التحميل…")));
+        try {
+          const r = await net("sys", k),
+            L = r.lines || [];
+          let body = "";
+          if (k == "startup")
+            body = L.map((l) => {
+              const [n, st] = l.split("|");
+              return row(
+                E(n),
+                sm(st == "on" ? "مفعّل" : "معطّل", st == "on" ? "ok" : "") +
+                  go("إعادة تشغيل", "service:" + n + "/restart") +
+                  go(
+                    st == "on" ? "تعطيل" : "تمكين",
+                    "service:" + n + (st == "on" ? "/disable" : "/enable"),
+                  ),
+              );
+            }).join("");
+          else
+            body =
+              (r.message ? line(sm(r.message)) : "") +
+              pre(L.join("\n") || "لا توجد بيانات");
+          if (k == "routes")
+            body =
+              line(
+                inp("sv", "", "الشبكة 10.0.0.0/24") +
+                  inp("sg", "", "البوابة") +
+                  go("إضافة", "route:add", "p"),
+              ) +
+              L.filter((l) => l.startsWith("ثابت: "))
+                .map((l) => {
+                  const r = l.slice(6);
+                  return row(sm(r), go("حذف", "unroute:" + r.split(" ")[0]));
+                })
+                .join("") +
+              body;
+          if (k == "cron") {
+            const job = L.find((x) => x.includes("ERO1-DAILY-REBOOT"));
+            let clock = "03:00";
+            if (job) {
+              const m = job.match(/^(\d{1,2})\s+(\d{1,2})\s+\*\s+\*\s+\*/);
+              if (m)
+                clock = m[2].padStart(2, "0") + ":" + m[1].padStart(2, "0");
+            }
+            body += `<div class="cron-editor"><button class="tone-green" data-rb="add">إضافة</button>${go("مسح الكل", "cronset:clear", "tone-red")}</div><div class="cron-add" hidden><input type="time" id="cron-t" value="03:00"><button class="p" data-rb="addsave">حفظ</button></div><small class="one">«إضافة» تجدول إعادة تشغيل، و«مسح الكل» يحذفها.</small>`;
+          }
+          if (k == "keys")
+            body += line(
+              inp("sv", "", "ssh-ed25519 AAAA…") + go("إضافة", "key:add", "p"),
+            );
+          if (k == "ps")
+            body =
+              line(inp("sv", "", "رقم العملية PID") + go("إنهاء", "kill:do")) +
+              body;
+          show(body);
+        } catch (err) {
+          show(line(sm(err.message, "no")));
+        }
+      }
+      const openDlg = (title, body) => {
+        shown = null;
+        const d = $("#dlg");
+        d.innerHTML =
+          `<div tabindex="-1" autofocus><section class="box">` +
+          head(title) +
+          body +
+          "</section></div>";
+        if (!d.open) showDialog(d);
+      };
+      function pauseDlg(m) {
+        openDlg(
+          "إيقاف الإنترنت بالمدة",
+          line(sm("اختر المدة")) +
+            `<div class="row ctr"><input id="dh" type="number" min="0" max="72" placeholder="ساعات" style="width:100px;flex:none"><input id="dm" type="number" min="0" max="59" placeholder="دقائق" style="width:100px;flex:none"></div><div class="row ctr">${btn("موافق", "pok", m, "p")}${btn("إلغاء", "close")}</div>`,
+        );
+      }
+      const perBand = (x, f) =>
+        (x == "both" ? ["wl0", "wl1"] : [x])
+          .map(
+            (w) =>
+              `<div class="row grp"><b>${w == "wl0" ? "5G" : "2.4G"}</b></div><div class="grid">${f(w)}</div>`,
+          )
+          .join("");
+      function widthDlg(x) {
+        openDlg(
+          "عرض القناة",
+          perBand(x, (w) =>
+            (w == "wl0" ? ["20", "40", "80"] : ["20", "40"])
+              .map((n) =>
+                btn(n + " MHz", "setw", w + "|" + n, I.rf[w].w == n ? "p" : ""),
+              )
+              .join(""),
+          ) + line(sm("العرض الأكبر أسرع، والأصغر أثبت في الأماكن المزدحمة.")),
+        );
+      }
+      function powerDlg(x) {
+        openDlg(
+          "قوة البث",
+          perBand(x, (w) =>
+            [
+              ["auto", "القصوى"],
+              ["20", "20 dBm"],
+              ["17", "17 dBm"],
+              ["14", "14 dBm"],
+              ["11", "11 dBm"],
+              ["8", "8 dBm"],
+            ]
+              .map(([k, t]) =>
+                btn(
+                  t,
+                  "setp",
+                  w + "|" + k,
+                  (I.rf[w].p || "auto") == k ? "p" : "",
+                ),
+              )
+              .join(""),
+          ) +
+            line(
+              sm(
+                "«القصوى» هي الحد المسموح للجهاز. تشمل القوة البث المحلي والاتصال الخارجي على النطاق نفسه.",
+              ),
+            ),
+        );
+      }
+      async function installFile(file, b) {
+        if (file.size > 4 * 1048576) return toast("الحد الأقصى 4 ميجابايت");
+        if (
+          !confirm(
+            "تثبيت ملف غير موقّع: " +
+              file.name +
+              " ؟ ثبّت الملفات التي تثق بمصدرها فقط.",
+          )
+        )
+          return;
+        b.disabled = true;
+        try {
+          const data = new Uint8Array(await file.arrayBuffer());
+          for (let i = 0; i < data.length; i += 12000) {
+            await net(
+              "sys",
+              i ? "upload" : "upload0",
+              btoa(String.fromCharCode(...data.subarray(i, i + 12000))),
+            );
+            toast(
+              `جاري الرفع ${Math.min(100, Math.round(((i + 12000) * 100) / data.length))}%`,
+            );
+          }
+          const r = await net("sys", "pkg", "addfile");
+          toast(r.message);
+          sysDlg("pkg", { ...r, op: "file" });
+        } catch (err) {
+          b.disabled = false;
+          toast(err.message);
+        }
+      }
+      function pickDlg() {
+        shown = null;
+        const d = $("#dlg");
+        d.innerHTML =
+          `<div tabindex="-1" autofocus><section class="box">` +
+          head("البحث عن الشبكات الخارجية") +
+          line(btn("بحث", "zscan", "", "p")) +
+          (nets
+            ? groups((n) => netRow(n, "zpick", "zok", wz.pick))
+            : line(sm("اضغط «بحث»"))) +
+          "</section></div>";
+        if (!d.open) showDialog(d);
+      }
+      const openWizard = () => {
+        if (!I) return;
+        const wf = wanDefaults();
+        wz = {
+          n5: I.ap.wl0.name,
+          n2: I.ap.wl1.name,
+          m: false,
+          mn: "BeMesh-XKQF-ERO1",
+          k: I.ap.wl0.key || KEY,
+          k5: I.ap.wl0.key || KEY,
+          k2: I.ap.wl1.key || KEY,
+          src: isRep() ? "wifi" : "cable",
+          pick: "",
+          pw: "",
+          ap: "",
+          old: "",
+          man: false,
+          f: { ...wf, zip: I.lan.ip, zs: I.lan.s, ze: I.lan.e, zh: I.lan.h },
+        };
+        wizard();
+      };
+      const keepW = () => {
+        if ($("#z5"))
+          Object.assign(wz, {
+            n5: $("#z5").value,
+            n2: $("#z2").value,
+            m: $("#zm").checked,
+            mn: $("#zn").value,
+            k: $("#zk").value,
+            k5: $("#k5").value,
+            k2: $("#k2").value,
+            pw: wz.pw,
+            ap: $("#za")?.value ?? "",
+            old: "",
+            man: !$("#zd").checked,
+          });
+        for (const id of [
+          "wi",
+          "wm",
+          "wg",
+          "wd",
+          "wd2",
+          "zip",
+          "zs",
+          "ze",
+          "zh",
+        ])
+          if ($("#" + id)) wz.f[id] = $("#" + id).value;
+      };
+      let cableRefreshPending = false,
+        cableRefreshTimer = null,
+        lastCableRefreshAt = 0;
+      function queueCableRefresh() {
+        if (
+          page !== 1 ||
+          I?.mode === "repeater" ||
+          Date.now() - lastCableRefreshAt < 1800
+        )
+          return;
+        cableRefreshPending = true;
+        if (!busy && !cableRefreshTimer)
+          cableRefreshTimer = setTimeout(() => {
+            cableRefreshTimer = null;
+            if (!cableRefreshPending || document.hidden) return;
+            if (busy) {
+              queueCableRefresh();
+              return;
+            }
+            cableRefreshPending = false;
+            lastCableRefreshAt = Date.now();
+            load(true);
+          }, 220);
+      }
+      async function load(silent = false) {
+        if (!tok || busy) return;
+        busy = true;
+        try {
+          const first = !serverLoaded;
+          const was = I?.links.length;
+          I = await wifi("info");
+          if (page === 4 && !first) {
+            try {
+              remoteState = await remote("status");
+            } catch {
+              remoteState = { ssh: false, ftpAvailable: false };
+            }
+          }
+          serverLoaded = true;
+          try {
+            const cache = {
+              ...I,
+              ap: {
+                ...I.ap,
+                wl0: { ...I.ap.wl0, key: "" },
+                wl1: { ...I.ap.wl1, key: "" },
+              },
+            };
+            sessionStorage.setItem(
+              "bm-info",
+              JSON.stringify({ token: tok, at: Date.now(), data: cache }),
+            );
+          } catch {}
+          sample();
+          offline = false;
+          render();
+          if ($("#dlg").open && shown === connectionLogDlg) connectionLogDlg();
+          if (was === 0 && I.links.length) {
+            toast("تم الاتصال بالإنترنت");
+            force();
+          }
+          if (first && !I.setup) openWizard();
+        } catch (e) {
+          offline = e instanceof TypeError;
+          if (!silent)
+            toast(
+              e instanceof TypeError
+                ? "لا يوجد اتصال بالراوتر، أعد الاتصال بالشبكة"
+                : e.message,
+            );
+        } finally {
+          busy = false;
+          if (cableRefreshPending) queueCableRefresh();
+        }
+      }
+      let quickBusy = false;
+      async function quickPoll() {
+        if (!tok || !I || quickBusy) return;
+        quickBusy = true;
+        try {
+          const previousCable = I.cable,
+            previousInet = I.inet,
+            r = await net("quickstatus"),
+            v = r.message.split("|");
+          I.cable = v[0] == "true";
+          I.inet = v[1] == "true" ? true : v[1] == "false" ? false : null;
+          const justConnected =
+            I.cable &&
+            (!previousCable || (I.inet === true && previousInet !== true));
+          const addressMissing = I.cable && (!I.sys?.eth || I.sys.eth === "—");
+          if (
+            (justConnected || addressMissing) &&
+            Date.now() - lastCableRefreshAt > 1800
+          )
+            queueCableRefresh();
+          const state = $("#state");
+          if (state) {
+            state.textContent =
+              I.inet === true
+                ? "متصل بالإنترنت"
+                : I.inet === false
+                  ? "غير متصل بالإنترنت"
+                  : "جاري الفحص";
+            state.className =
+              "pill " +
+              (I.inet === true ? "on" : I.inet === false ? "off" : "");
+          }
+          const set = (id, text, ok) => {
+            const e = $("#" + id);
+            if (e) {
+              e.textContent = text;
+              e.className = ok ? "ok" : "no";
+            }
+          };
+          set("home-cable-state", I.cable ? "متصل" : "غير متصل", I.cable);
+          set("wan-cable-state", I.cable ? "متصل" : "غير متصل", I.cable);
+          set(
+            "home-inet-state",
+            I.inet === true
+              ? "متصل"
+              : I.inet === false
+                ? "غير متصل"
+                : "جاري الفحص",
+            I.inet === true,
+          );
+          set(
+            "wan-inet-state",
+            I.inet === true
+              ? "متصل"
+              : I.inet === false
+                ? "غير متصل"
+                : "جاري الفحص",
+            I.inet === true,
+          );
+        } catch {
+        } finally {
+          quickBusy = false;
+        }
+      }
+      const v = (id) => $("#" + id)?.value ?? "";
+      document.addEventListener("input", (e) => {
+        if (e.target.id == "zm" || e.target.id == "zn")
+          $("#zmt").textContent = mergeText($("#zm").checked, $("#zn").value);
+      });
+      document.addEventListener("change", async (e) => {
+        const c = e.target,
+          t = c.dataset.tg;
+        if (c.dataset.remote === "ssh") {
+          const desired = c.checked;
+          try {
+            remoteState = await remote(desired ? "ssh-on" : "ssh-off");
+            toast(
+              desired
+                ? "تم تشغيل SSH على المنفذ 22"
+                : "تم إيقاف SSH لهذه الجلسة",
+            );
+            await load(true);
+          } catch (err) {
+            c.checked = !desired;
+            toast(err.message);
+          }
+          return;
+        }
+        if (c.id == "apkf" && c.files[0]) {
+          $("#sv").value = c.files[0].name;
+          toast("اضغط «تثبيت» لتثبيت الملف");
+        }
+        if (c.id == "backup-file" && c.files[0]) {
+          uploadBackup(c.files[0]).catch((err) => toast(err.message));
+          c.value = "";
+        }
+        if (t) $("#" + t).hidden = c.checked;
+        if (c.dataset.ad) {
+          const i = c.dataset.ad,
+            f = $("#ad-" + i);
+          f.disabled = c.checked;
+          f.value = c.checked || i != "wl0" ? I.lan.ip : I.ip5;
+        }
+        try {
+          if (c.id == "cap") {
+            toast((await net("captive", c.checked ? "on" : "off")).message);
+            load();
+          }
+          if (c.id == "apk") {
+            toast((await net("apsta", c.checked ? "on" : "off")).message);
+            load();
+          }
+          if (c.id == "wauto" && c.checked && I.wanc) {
+            toast((await net("wan", "dhcp")).message);
+            load();
+          }
+        } catch (err) {
+          toast(err.message);
+        }
+      });
+      document.addEventListener("click", async (e) => {
+        const b = e.target.closest("[data-a]");
+        if (!b) return;
+        const a = b.dataset.a,
+          x = b.dataset.v;
+        if (a == "backup-create") {
+          b.disabled = true;
+          toast("جاري إنشاء النسخة الاحتياطية...");
+          try {
+            const r = await backupCommand("create");
+            if (!r.name) throw Error("لم يرجع اسم ملف النسخة");
+            await downloadBackup(r.name);
+            toast("تم إنشاء النسخة وبدء تنزيلها إلى ملفات الجهاز.");
+          } catch (err) {
+            toast(err.message);
+          } finally {
+            b.disabled = false;
+          }
+          return;
+        }
+        if (a == "backup-apply") {
+          const ch = v("backup-challenge");
+          if (!backupPending || ch !== backupPending.challenge)
+            return toast("رمز التأكيد غير مطابق");
+          b.disabled = true;
+          toast("جاري استعادة الإعدادات...");
+          try {
+            const r = await backupCommand(
+              "apply-restore",
+              backupPending.name,
+              ch,
+            );
+            backupPending = null;
+            toast(r.message + " يمكنك إعادة تحميل الواجهة.");
+            await load(true);
+            sysDlg("backup");
+          } catch (err) {
+            toast(err.message);
+          } finally {
+            b.disabled = false;
+          }
+          return;
+        }
+        if (a == "backup-cancel") {
+          backupPending = null;
+          sysDlg("backup");
+          return;
+        }
+        if (a == "logt") { logOpen = !logOpen; force(); return; }
+        if (a == "clear-scan") {
+          nets = null;
+          force();
+          toast("تم مسح نتائج البحث");
+          return;
+        }
+        if (a == "refresh") {
+          b.disabled = true;
+          await load(true);
+          b.disabled = false;
+          toast("تم تحديث حالة الاتصال");
+          return;
+        }
+        if (a == "bestboth" || a == "bestchan") {
+          b.disabled = true;
+          toast("جاري فحص أفضل قناة، الرجاء الانتظار...");
+          const radios = a == "bestboth" ? ["wl0", "wl1"] : [x],
+            notes = [];
+          for (const radio of radios) {
+            try {
+              const result = await wifiRead("best-channel", radio);
+              notes.push(result.message);
+            } catch (err) {
+              notes.push(err.message);
+            }
+          }
+          b.disabled = false;
+          toast(notes.join(" · "));
+          return;
+        }
+        if (a == "connlog") return connectionLogDlg();
+        if (a == "pdlg") return pauseDlg(x);
+        if (a == "pok") {
+          const mins = (+v("dh") || 0) * 60 + (+v("dm") || 0);
+          if (!mins) return toast("اكتب المدة");
+          $("#dlg").close();
+          try {
+            toast((await net("pause", x, String(mins))).message);
+          } catch (err) {
+            toast(err.message);
+          }
+          return load();
+        }
+        if (a == "wdlg") return widthDlg(x);
+        if (a == "tdlg") return powerDlg(x);
+        if (a == "setw" || a == "setp") {
+          const [w, val] = x.split("|");
+          $("#dlg").close();
+          try {
+            for (const r of w == "both" ? ["wl0", "wl1"] : [w])
+              await net(a == "setw" ? "width" : "power", r, val);
+            toast("تم التطبيق");
+          } catch (err) {
+            toast(err.message);
+          }
+          return load();
+        }
+        if (a == "pick-file") return $("#apkf").click();
+        if (a == "tab") {
+          mgPick = null;
+          page = +x;
+          location.hash = "p" + x;
+          sessionStorage.setItem("bm-page", x);
+          return force();
+        }
+        if (a == "theme") {
+          const [k, val] = x.split(":");
+          store.set("bm-" + k, val || null);
+          look();
+          syncThemeButtons();
+          return;
+        }
+        if (a == "out") {
+          store.set("bm-p", null);
+          return lock();
+        }
+        if (a == "dev") return dev(x);
+        if (a == "more") return more();
+        if (a == "close") return $("#dlg").close();
+        if (a == "join" || a == "saved") {
+          const p =
+            a == "join"
+              ? [v("s"), v("sec") == "open" ? "" : v("k"), "a"]
+              : [x.slice(2), "", x[0]];
+          if (I.sys.eth && !I.links.length) return ask(p);
+          pending = p;
+        }
+        if (a == "edit") {
+          const el = $("#" + x); el.hidden = !el.hidden;  return;
+        }
+        if (a == "pick") {
+          sel = x;
+          force();
+          return;
+        }
+        if (a == "pgo") {
+          const p = [x.slice(2), $("#npw")?.value || "", x[0]];
+          sel = "";
+          nets = null;
+          logOpen = true;
+          pending = p;
+          force();
+          if (I.sys.eth && !I.links.length) return ask(p);
+        }
+        if (a == "wizard") return openWizard();
+        if (a == "speed") {
+          b.disabled = true;
+          await speed();
+          b.disabled = false;
+          return;
+        }
+        if (a == "chd") return chanDlg(x);
+        if (a == "zsame") {
+          $("#za").value = $("#zm").checked ? $("#zk").value : $("#k5").value;
+          return;
+        }
+        if (a == "zsrc") {
+          keepW();
+          wz.src = x;
+          return wizard();
+        }
+        if (a == "zopen") {
+          keepW();
+          return pickDlg();
+        }
+        if (a == "zpick") {
+          if (wz.pick != x) {
+            wz.pick = x;
+            wz.pw = "";
+          }
+          return pickDlg();
+        }
+        if (a == "zok") {
+          wz.pick = x;
+          wz.pw = $("#npw")?.value || "";
+          $("#dlg").close();
+          return wizard();
+        }
+        if (a == "setch") {
+          const [w, c] = x.split("|");
+          $("#dlg").close();
+          try {
+            toast((await net("chan", w, c)).message);
+          } catch (err) {
+            toast(
+              "تعذر تغيير القناة. لا يمكن تغييرها أثناء اتصال هذا النطاق بشبكة خارجية",
+            );
+          }
+          return load();
+        }
+        if (a == "reboot" || a == "reset") return confirmDlg(a);
+        if (a == "yes") {
+          $("#dlg").close();
+          try {
+            await net(x);
+            toast(
+              x == "reboot" ? "جاري إعادة التشغيل…" : "تمت إعادة ضبط الإعدادات",
+            );
+          } catch (err) {
+            toast("انقطع الاتصال بالراوتر");
+          }
+          return;
+        }
+
+        if (a == "sys") return sysDlg(x);
+        if (a == "sysdo") {
+          const [k, op] = x.split(":");
+          let arg = op || "";
+          if (k == "pkg") {
+            const [o, nm_] = op.split("/");
+            const file = $("#apkf")?.files?.[0],
+              term = nm_ || v("sv").trim();
+            if (!nm_ && o == "install" && file) return installFile(file, b);
+            if ((o == "search" || o == "install") && !term)
+              return toast("اكتب اسم البرنامج");
+            b.disabled = true;
+            toast("جاري التنفيذ…");
+            try {
+              const r = await net(
+                "sys",
+                "pkg",
+                o +
+                  " " +
+                  (o == "search" || o == "install" || o == "remove"
+                    ? term
+                    : ""),
+              );
+              if (o == "install" || o == "remove") {
+                toast(r.message);
+                return sysDlg("pkg", { ...r, op: o });
+              }
+              return sysDlg("pkg", {
+                ...r,
+                op: o,
+                term: o == "search" ? term : "",
+              });
+            } catch (err) {
+              b.disabled = false;
+              return toast(err.message);
+            }
+          }
+          if (k == "route" && op == "add") arg = v("sv") + " " + v("sg");
+          if (k == "cronset" && op == "add") {
+            const clock = v("cron-time");
+            if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(clock))
+              return toast("اختر وقتاً يومياً صحيحاً.");
+            arg = "reboot|" + clock;
+          }
+          if (k == "cronset" && op == "clear") arg = "clear";
+          if (k == "key" || k == "kill") arg = v("sv");
+          if (k == "unroute") arg = op;
+          if (k == "service") arg = op.replace("/", " ");
+          const back =
+            {
+              route: "routes",
+              unroute: "routes",
+              service: "startup",
+              cronset: "cron",
+              key: "keys",
+              kill: "ps",
+            }[k] || k;
+          b.disabled = true;
+          try {
+            const r = await net("sys", k, arg);
+            if (k == "pkg") return sysDlg("pkg", r);
+            toast(r.message);
+            return sysDlg(back);
+          } catch (err) {
+            b.disabled = false;
+            return toast(err.message);
+          }
+        }
+        b.disabled = true;
+        let r;
+        try {
+          switch (a) {
+            case "scan":
+            case "zscan":
+              keepW();
+              toast("جاري البحث عن الشبكات القريبة، الرجاء الانتظار...");
+              r = await net("scan");
+              nets = r.list;
+              if (a == "zscan") pickDlg();
+              break;
+            case "zclose":
+              await net("skip");
+              $("#wiz").hidden = true;
+              break;
+            case "zdone": {
+              keepW();
+              const w = wz,
+                [pb, ...pn] = w.pick.split("|"),
+                bar = progress();
+              try {
+                if (w.ap) {
+                  await post("/cgi-bin/be-mesh-auth", {
+                    action: "change-password",
+                    token: tok,
+                    current_password: lp,
+                    new_password: w.ap,
+                    confirm_password: w.ap,
+                  });
+                  lp = w.ap;
+                  store.set("bm-p", null);
+                  store.set("bm-saved", store.get("bm-rem") ? w.ap : null);
+                }
+                if (w.man) {
+                  await net(
+                    "lan",
+                    [v("zip"), v("zs"), v("ze"), v("zh")].join(" "),
+                  );
+                  await net("dhcp", "on");
+                }
+                await net("mode", w.src == "cable" ? "cable" : "repeater");
+                if (w.src == "cable") {
+                  if (w.man && w.f.wi)
+                    await net(
+                      "wan",
+                      "static",
+                      ["wi", "wm", "wg", "wd", "wd2"]
+                        .map((k) => w.f[k] || "")
+                        .join(" ")
+                        .trim(),
+                    );
+                  else if (!w.man && I.wanc) await net("wan", "dhcp");
+                }
+                await new Promise((z) => setTimeout(z, 6000));
+                r = await net(
+                  "setup",
+                  [
+                    w.m ? w.mn : w.n5,
+                    w.m ? w.mn : w.n2,
+                    w.m ? w.k : w.k5,
+                    w.m ? w.k : w.k2,
+                  ].join("\x1f"),
+                  w.src == "wifi" && w.pick
+                    ? [pb, pn.join("|"), w.pw].join("\t")
+                    : "",
+                );
+                bar.start();
+              } catch (err) {
+                if (err instanceof TypeError) bar.start();
+                else {
+                  bar.stop();
+                  wizard();
+                  throw err;
+                }
+              }
+              break;
+            }
+            case "join":
+            case "saved":
+            case "go":
+            case "pgo":
+              $("#dlg").close();
+              $("#prog").hidden = false;
+              $("#prog").textContent =
+                "جاري الاتصال… ستعود شبكة الواي فاي خلال 30 ثانية تقريباً";
+              toast("إذا انفصل هاتفك فسوف تعود الشبكة خلال 30 ثانية");
+              r = await wifi("join", ...pending);
+              break;
+            case "leave":
+            case "forget":
+              r = await wifi(a, x);
+              break;
+            case "msave":
+              r = await net("merged", v("n-m"), v("p-m"));
+              break;
+            case "hostname":
+              r = await net("hostname", v("hname"));
+              break;
+            case "apsta":
+            case "settime":
+              r = await net("settime", String((Date.now() / 1000) | 0));
+              break;
+            case "renew":
+            case "use":
+            case "single":
+            case "apsave":
+            case "msw": {
+              const m = a == "msw",
+                w = m ? "wl1" : x,
+                A = I.ap[w],
+                n = v("n-" + x),
+                p = v("p-" + x),
+                uni = $("#u-" + x).checked,
+                ad = v("ad-" + x),
+                merge = m && $("#mg").checked;
+              if (m) {
+                if (merge) r = await net("merged", n, p);
+                else if (I.merged != null) r = await net("merge", "off");
+              } else {
+                if (n != A.name) r = await wifi("ssid", x, n);
+                if (p != A.key) r = await wifi("password", x, p);
+              }
+              if (
+                uni != I.single ||
+                (!uni && ad != (w == "wl0" ? I.ip5 : I.lan.ip))
+              )
+                r = await net("addr", w, uni ? "on" : ad);
+              if (!r) toast("لا يوجد تغيير");
+              break;
+            }
+            case "mode":
+              toast(
+                x == "repeater"
+                  ? "جاري تغيير وضع الجهاز إلى Repeater، الرجاء الانتظار..."
+                  : "جاري تغيير وضع الجهاز إلى كابل الإيثرنت، الرجاء الانتظار...",
+              );
+              r = await net(a, x);
+              break;
+            case "wall":
+              r = await net(a, x);
+              break;
+            case "report":
+              r = await net("report");
+              b.disabled = false;
+              openDlg(
+                "تقرير النظام",
+                `<pre dir="auto" style="white-space:pre-wrap;max-height:72dvh;overflow:auto;padding:10px 12px">${E(
+                  String(r.message || "")
+                    .split("|")
+                    .join("\n"),
+                )}</pre>`,
+              );
+              r = null;
+              break;
+            case "sleepon": if ($("#slon").checked && !pickDays("sl")) { b.disabled = false; return toast("اختر يوماً واحداً على الأقل"); }
+              r = await net("sleep", $("#slon").checked ? [v("s1"), v("s2"), -new Date().getTimezoneOffset(), pickDays("sl") || "0,1,2,3,4,5,6"].join(" ") : "off");
+              break;
+            case "sleepoff":
+              r = await net("sleep", "off");
+              break;
+            case "upnp":
+            case "isolate":
+            case "merge":
+            case "hide":
+            case "radio":
+            case "dhcp":
+            case "unfwd":
+              r = await net(a, x);
+              break;
+            case "chan":
+              r = await net("chan", x, v("c-" + x));
+              break;
+            case "lan": {
+              const au = $("#lauto").checked;
+              r = await net(
+                "lan",
+                [
+                  v("lip"),
+                  au ? 100 : v("ls"),
+                  au ? 200 : v("le"),
+                  au ? 12 : v("lh"),
+                ].join(" "),
+              );
+              if (au) await net("dns", "");
+              await net("dhcp", !au && $("#loff").checked ? "off" : "on");
+              break;
+            }
+            case "dns":
+              r = await net("dns", v("dns"));
+              break;
+            case "dnsp":
+              r = await net("dns", x);
+              break;
+            case "wsave":
+              r = $("#wauto").checked
+                ? await net("wan", "dhcp")
+                : await net(
+                    "wan",
+                    "static",
+                    ["wi", "wm", "wg", "wd", "wd2"].map(v).join(" ").trim(),
+                  );
+              break;
+            case "pause":
+            case "resume":
+            case "unsite":
+              r = await net(a, x);
+              break;
+            case "site":
+              r = await net(
+                "site",
+                v("st")
+                  .trim()
+                  .toLowerCase()
+                  .replace(/^https?:\/\/(www\.)?|\/.*$/g, ""),
+              );
+              break;
+            case "qsite":
+              r = await net("site", x);
+              break;
+            case "appsite":
+              r = await net("appsite", x);
+              break;
+            case "wdhcp":
+              r = await net("wan", "dhcp");
+              break;
+            case "wstatic":
+              r = await net(
+                "wan",
+                "static",
+                ["wi", "wm", "wg", "wd", "wd2"].map(v).join(" ").trim(),
+              );
+              break;
+            case "fwd":
+              r = await net("fwd", ["fp", "fe", "fi", "fn"].map(v).join(" "));
+              break;
+            case "dmz":
+              r = await net("dmz", v("dmz"));
+              break;
+            case "name":
+              r = await net("name", x, v("dn"));
+              break;
+            case "limit":
+              r = await net("limit", x, v("sp"));
+              break;
+            case "block":
+            case "unblock":
+            case "freeze":
+            case "unfreeze":
+              r = await net(a, x);
+              break;
+            case "diag":
+              r = await net("diag");
+              openDlg(
+                "فحص الإنترنت",
+                `<pre dir="auto" style="white-space:pre-wrap;max-height:72dvh;overflow:auto;padding:10px 12px">${E(
+                  String(r.message || "")
+                    .split("|")
+                    .join("\n"),
+                )}</pre>`,
+              );
+              r = null;
+              break;
+            case "ping":
+              r = await net("ping", v("ph"));
+              break;
+            case "wrestart":
+              r = await net("wifi");
+              break;
+            case "admin":
+              r = await post("/cgi-bin/be-mesh-auth", {
+                action: "change-password",
+                token: tok,
+                current_password: v("cp"),
+                new_password: v("np"),
+                confirm_password: v("np"),
+              });
+              store.set("bm-p", null);
+              store.set("bm-saved", store.get("bm-rem") ? v("np") : null);
+              break;
+            default:
+              r = await net(a);
+          }
+          if (r?.message) toast(r.message);
+          b.disabled = false;
+          if (
+            ["dns", "dnsp", "site", "qsite", "appsite", "unsite"].includes(a)
+          ) {
+            await new Promise((z) => setTimeout(z, 1200));
+            await load(true);
+            if ($("#dlg").open && shown) shown();
+            force();
+          } else if (
+            !["scan", "diag", "report", "zscan", "zdone", "zclose"].includes(a)
+          ) {
+            await load();
+            if ($("#dlg").open && shown) shown();
+            force();
+          } else if (a == "scan") force();
+        } catch (err) {
+          b.disabled = false;
+          toast(
+            err instanceof TypeError
+              ? "انقطع اتصالك أثناء التنفيذ. أعد الاتصال بالشبكة وانتظر دقيقة"
+              : err.message,
+          );
+        }
+      });
+      async function login(p) {
+        tok = (
+          await post("/cgi-bin/be-mesh-auth", {
+            action: "login",
+            username: v("user"),
+            password: p,
+          })
+        ).token;
+        sessionStorage.setItem(K, tok);
+        lp = p;
+        sessionStorage.setItem("bm-lp", p);
+        $("#pass").value = "";
+        document.documentElement.classList.remove("login-open");
+        document.body.classList.remove("login-open");
+        $("#login-modal").hidden = true;
+        load();
+      }
+      function auto() {
+        const p = store.get("bm-p");
+        if (p) login(p).catch(() => store.set("bm-p", null));
+      }
+      $("#go").onclick = () => {
+        const p = v("pass");
+        login(p)
+          .then(() => store.set("bm-p", $("#rem").checked ? p : null))
+          .catch((e) => toast(e.message));
+      };
+      $("#pass").onkeydown = (e) => {
+        if (e.key == "Enter") $("#go").click();
+      };
+      render();
+      if (tok) {
+        $("#login-modal").hidden = true;
+        load();
+      } else auto();
+      setInterval(() => {
+        if (!document.hidden) quickPoll();
+      }, 1000);
+      setInterval(() => {
+        if (!document.hidden) load(true);
+      }, 3000);
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) load();
+      });
+      addEventListener("online", load);
+    </script>
+    <script>
+      (() => {
+        const L = store.get("bm-lang") === "en" ? "en" : "ar",
+          $$ = (s) => document.querySelector(s),
+          set = (l) => {
+            store.set("bm-lang", l);
+            location.reload();
+          };
+        const f = $$("#login-modal .f"),
+          g = document.createElement("div");
+        g.className = "lang";
+        g.dir = "ltr";
+        for (const [l, t] of [
+          ["ar", "العربية"],
+          ["en", "English"],
+        ]) {
+          const b = document.createElement("button");
+          b.textContent = t;
+          b.dataset.keep = 1;
+          b.setAttribute("aria-pressed", l === L);
+          b.onclick = () => set(l);
+          g.append(b);
+        }
+        f.prepend(g);
+        const h = document.createElement("button");
+        h.className = "lang-mini";
+        h.dataset.keep = 1;
+        h.textContent = L === "en" ? "ع" : "EN";
+        h.onclick = () => set(L === "en" ? "ar" : "en");
+        $$("header").append(h);
+        const rem = $$("#rem"),
+          o = document.createElement("div");
+        o.className = "opts";
+        rem.closest("label").before(o);
+        o.append(rem.closest("label"));
+        o.insertAdjacentHTML(
+          "beforeend",
+          '<label><input type="checkbox" id="show"> إظهار كلمة المرور</label>',
+        );
+        const sh = $$("#show"),
+          ap = () => ($$("#pass").type = sh.checked ? "text" : "password");
+        sh.checked = store.get("bm-show") === "1";
+        rem.checked = store.get("bm-rem") === "1" || !!store.get("bm-p");
+        const pw = $$("#pass"),
+          keep = () => {
+            store.set("bm-rem", rem.checked ? "1" : null);
+            store.set("bm-saved", rem.checked && pw.value ? pw.value : null);
+            if (!rem.checked) store.set("bm-p", null);
+          };
+        if (rem.checked && !pw.value)
+          pw.value = store.get("bm-saved") || store.get("bm-p") || "";
+        if (rem.checked) keep();
+        rem.addEventListener("change", keep);
+        pw.addEventListener("input", keep);
+        sh.onchange = () => {
+          store.set("bm-show", sh.checked ? "1" : null);
+          ap();
+        };
+        ap();
+        if (L !== "en") return;
+        document.documentElement.lang = "en";
+        document.documentElement.dir = "ltr";
+        const D = {
+          "كلمة مرور الإدارة": "Admin password",
+          "حفظ كلمة المرور": "Remember password",
+          "تسجيل الدخول": "Sign in",
+          "حول الواجهة": "About this interface",
+          "تصميم النظام وتطويره": "Design & development",
+          "إياد موسى الدرعاوي": "Eyad Mousa AL-Darawi",
+          "تاريخ التصميم": "Design date",
+          الساعة: "Time",
+          مساءً: "PM",
+          "اليوم: الجمعة": "Day: Friday",
+          "انتهت الجلسة": "Session expired",
+          "واجهة API": "API interface",
+          "فشل الطلب": "Request failed",
+          الراوتر: "Router",
+          "فشل التنفيذ": "Execution failed",
+          "رد JSON غير صالح من": "Invalid JSON reply from",
+          "خدمة SSH": "SSH service",
+          جهاز: "Device",
+          "التطبيق والموقع": "App & website",
+          شبكات: "Networks",
+          "لا توجد نتائج": "No results",
+          "كابل الإيثرنت": "Ethernet cable",
+          "الإنترنت من الواي فاي الخارجي، ومنفذ الكابل صار LAN يوزع العناوين":
+            "Internet comes from external Wi‑Fi; the cable port is now a LAN port handing out addresses",
+          "الإنترنت من الكابل فقط (WAN)": "Internet from cable only (WAN)",
+          اتصال: "Connection",
+          اختيار: "Select",
+          "كلمة المرور": "Password",
+          مفتوحة: "Open",
+          محمية: "Secured",
+          "عنوان IP": "IP address",
+          "القناع (24)": "Mask (24)",
+          "البوابة الافتراضية": "Default gateway",
+          الأساسي: "Primary",
+          الثانوي: "Secondary",
+          تلقائي: "Automatic",
+          "تحديث عنوان كابل الإيثرنت": "Renew cable address",
+          "حفظ إعدادات الكابل": "Save cable settings",
+          تنزيل: "Download",
+          رفع: "Upload",
+          "سرعة الإنترنت خلال آخر دقائق":
+            "Internet speed over the last minutes",
+          "اختيار القناة": "Choose channel",
+          "ميجابايت/ث": "MB/s",
+          التنزيل: "Download",
+          الرفع: "Upload",
+          "زمن الاستجابة": "Latency",
+          "تعذر القياس. تأكد من اتصال هذا الجهاز بالإنترنت":
+            "Measurement failed. Make sure this device is online",
+          الرئيسية: "Home",
+          إعداد: "Setup",
+          الإنترنت: "Internet",
+          شبكاتي: "My networks",
+          الشبكة: "Network",
+          أدوات: "Tools",
+          الأدوات: "Tools", "أحد": "Sun", "إثنين": "Mon", "ثلاثاء": "Tue", "أربعاء": "Wed", "خميس": "Thu", "جمعة": "Fri", "سبت": "Sat", "كل الأيام": "Every day", "اختر يوماً واحداً على الأقل": "Pick at least one day", "تفعيل": "Enable", "تم إلغاء إعادة التشغيل المجدولة": "Scheduled restart cancelled", "«إضافة» تجدول إعادة تشغيل، و«مسح الكل» يحذفها": "“Add” schedules a restart; “Clear all” removes it", "الإنترنت متاح": "Internet available", "الإنترنت غير متاح": "Internet unavailable", "كابل الإنترنت: متصل": "Cable: connected", "كابل الإنترنت: غير متصل": "Cable: disconnected", "إعادة تشغيل الراوتر المجدولة": "Scheduled router restart", "مفعّل يومياً": "Enabled daily", "زر «إضافة» يفتح الجدولة في قسم الشبكة. «مسح الكل» يحذف موعد إعادة التشغيل فقط": "“Add” opens the schedule in the Network section. “Clear all” removes only the restart time", "تم حفظ موعد إعادة التشغيل": "Restart time saved", "المزيد": "More", "عرض أقل": "Show less", "لنجهّز شبكتك": "Let’s set up your network", "إنترنت متاح": "Internet available", "لا يوجد إنترنت": "No internet", "كابل الإنترنت": "Ethernet cable", "الأجهزة": "Devices",
+          "IP الجهاز": "Device IP",
+          "IP الجهاز (فارغ": "Device IP (empty",
+          "قد تنقطع شبكة الواي فاي، وتعود خلال 30 ثانية تقريباً":
+            "Wi‑Fi may drop and return in about 30 seconds",
+          "جاري الاتصال…": "Connecting…",
+          "متصل بـ": "Connected to",
+          و: "and",
+          "لا يوجد اتصال لاسلكي خارجي": "No external wireless connection",
+          "متصل بالإنترنت": "Online",
+          "غير متصل بالإنترنت": "Offline",
+          "جاري الفحص": "Checking",
+          "السرعة الآن": "Speed now",
+          الحالة: "Status",
+          "الإنترنت اللاسلكي": "Wireless internet",
+          "الوصول إلى الإنترنت": "Internet access",
+          متصل: "Connected",
+          "غير متصل": "Disconnected",
+          "حالة الكابل": "Cable status",
+          موصول: "Plugged in",
+          "غير موصول": "Unplugged",
+          "وظيفة المنفذ": "Port role",
+          "استهلاك الإنترنت منذ التشغيل": "Data used since startup",
+          "عنوان الكابل": "Cable address",
+          البوابة: "Gateway",
+          "إدارة الموجّه": "Router management",
+          "عنوان الراوتر": "Router address",
+          "مدة التشغيل": "Uptime",
+          يوم: "d",
+          س: "h",
+          د: "m",
+          "الذاكرة المتاحة": "Free memory",
+          "حمل المعالج": "CPU load",
+          "المزيد من المعلومات": "More information",
+          "الشبكات الخارجية المتصلة": "Connected external networks",
+          القناة: "Channel",
+          "الشبكات التي يبثها الجهاز": "Networks broadcast by this device",
+          أجهزة: "devices",
+          "البث متوقف": "Broadcast off",
+          الحماية: "Security",
+          الأجهزة: "Devices",
+          "على الواي فاي)": "on Wi‑Fi)",
+          "عبر الكابل)": "via cable)",
+          محظور: "Blocked",
+          "موقوف مؤقتاً": "Paused",
+          "غير متصل لاسلكياً": "Not on wireless",
+          معلومات: "Info",
+          "لا توجد أجهزة": "No devices",
+          "وضع الجهاز": "Device mode",
+          "إبقاء شبكتي تبث أثناء الاتصال":
+            "Keep my network broadcasting while connected",
+          الكابل: "Cable",
+          العنوان: "Address",
+          "الاتصالات الحالية": "Current connections",
+          "بلا إنترنت": "No internet",
+          متصلة: "Connected",
+          احتياط: "Standby",
+          استخدمها: "Use",
+          فصل: "Disconnect",
+          "سجل الشبكات السابقة": "Previous networks",
+          نسيان: "Forget",
+          "تُحفظ الشبكة بعد أول اتصال ناجح":
+            "A network is saved after its first successful connection",
+          "الشبكات القريبة": "Nearby networks",
+          بحث: "Scan",
+          "مسح النتائج": "Clear results",
+          "اتصال يدوي أو بشبكة مخفية": "Manual or hidden network",
+          "نوع الحماية": "Security type",
+          بدون: "None",
+          "اسم الشبكة": "Network name",
+          "سجل الاتصال": "Connection log",
+          "مسح السجل": "Clear log",
+          "عنوان موحد للشبكة": "Unified network address",
+          "عنوان الشبكة": "Network address",
+          "دمج الشبكتين في اسم واحد": "Merge both bands under one name",
+          "إظهار الشبكة": "Show network",
+          "إخفاء الشبكة": "Hide network",
+          "تشغيل البث": "Start broadcast",
+          "إيقاف البث": "Stop broadcast",
+          القنوات: "Channels",
+          "عرض القناة": "Channel width",
+          "قوة البث": "Transmit power",
+          "فحص أفضل القنوات": "Find best channels",
+          "فحص أفضل قناة": "Find best channel",
+          حفظ: "Save",
+          "الشبكة الموحدة": "Unified network",
+          "التوجيه والحماية": "Routing & security",
+          "التوجيه الثابت": "Static routes",
+          "الجدار الناري": "Firewall",
+          الواجهات: "Interfaces",
+          "الشبكة المحلية (داخل المنزل)": "Local network (home)",
+          "عنوان الراوتر وتوزيع العناوين على أجهزتك. ألغِ العلامة للتعديل يدوياً":
+            "Router address and address assignment for your devices. Untick to edit manually",
+          "توزيع العناوين تلقائياً (DHCP)":
+            "Automatic address assignment (DHCP)",
+          من: "From",
+          إلى: "To",
+          ساعات: "hours",
+          "إيقاف توزيع العناوين كلياً": "Disable address assignment entirely",
+          "الإنترنت عبر الكابل (WAN)": "Cable internet (WAN)",
+          "العنوان الذي يأخذه الراوتر من المودم أو الراوتر الرئيسي":
+            "Address the router gets from the modem or main router",
+          "مثال: 1.1.1.1 9.9.9.9": "Example: 1.1.1.1 9.9.9.9",
+          "حجب الإعلانات": "Ad blocking",
+          "العائلة الآمنة": "Family safe",
+          "توجيه المنافذ": "Port forwarding",
+          حذف: "Delete",
+          "المنفذ الخارجي": "External port",
+          الجهاز: "Device",
+          "المنفذ الداخلي": "Internal port",
+          إضافة: "Add",
+          "حجب الوصول إلى الراوتر من جهة الإنترنت":
+            "Block router access from the internet side",
+          إيقاف: "Stop",
+          تشغيل: "Start",
+          "عزل أجهزة Wi-Fi عن بعضها": "Isolate Wi‑Fi devices from each other",
+          "اسم اللوحة المحلي: bemesh.lan": "Local panel name: bemesh.lan",
+          "وقت النوم (قطع الإنترنت)": "Bedtime (cut internet)",
+          مفعّل: "Enabled",
+          "ينتظر ضبط الساعة": "Waiting for clock sync",
+          متوقف: "Stopped",
+          يعمل: "Running",
+          "الجهاز (فارغ": "Device (empty",
+          "إيقاف)": "Stop)",
+          "حجب المواقع والتطبيقات": "Block sites & apps",
+          "يحجب النطاقات المرتبطة بالموقع والتطبيق على الأجهزة التي تستخدم DNS الراوتر":
+            "Blocks domains linked to the site or app on devices using the router's DNS",
+          إزالة: "Remove",
+          "حجب الموقع": "Block site",
+          "أقسام النظام": "System sections",
+          "سجل النظام": "System log",
+          "سجل النواة": "Kernel log",
+          البرامج: "Software",
+          "بدء التشغيل": "Startup",
+          "المهام المجدولة": "Scheduled tasks",
+          "مفاتيح SSH": "SSH keys",
+          التخزين: "Storage",
+          "النسخ الاحتياطي": "Backup",
+          العمليات: "Processes",
+          "التوجيه عند انقطاع الإنترنت": "Offline redirect",
+          "توجيه المستخدم إلى صفحة الراوتر":
+            "Redirect users to the router page",
+          "عند انقطاع الإنترنت تُفتح صفحة الراوتر على الأجهزة المتصلة":
+            "When the internet drops, the router page opens on connected devices",
+          "وقت الجهاز": "Device time",
+          "تمت المزامنة": "Synced",
+          "بانتظار اتصال الإنترنت": "Waiting for internet",
+          "المزامنة التلقائية ستتم تلقائياً عند توفر الإنترنت":
+            "Sync happens automatically once internet is available",
+          "خدمات الوصول": "Access services",
+          "غير مثبت": "Not installed",
+          "متاح على المنفذ 22. استخدم SCP المشفر لنقل الملفات؛ خادم FTP غير مضمّن في هذه النسخة":
+            "Available on port 22. Use encrypted SCP to transfer files; no FTP server is included in this version",
+          التشخيص: "Diagnostics",
+          "فحص الإنترنت": "Test internet",
+          "إصلاح الإنترنت": "Repair internet",
+          السجل: "Log",
+          "تقرير النظام": "System report",
+          المظهر: "Appearance",
+          ليلي: "Night",
+          زمردي: "Emerald",
+          بنفسجي: "Violet",
+          غروب: "Sunset",
+          محيط: "Ocean",
+          فحمي: "Charcoal",
+          ياقوتي: "Sapphire",
+          "تصميم مريح": "Comfortable",
+          "تصميم مدمج": "Compact",
+          "تصميم واسع": "Wide",
+          "زوايا ناعمة": "Soft corners",
+          متوسطة: "Medium",
+          حادة: "Sharp",
+          دائرية: "Round",
+          "سرعة الإنترنت": "Internet speed",
+          "بدء القياس": "Start test",
+          "تحديث حالة الاتصال": "Refresh connection status",
+          "يقيس السرعة كما تصل إلى هذا الجهاز":
+            "Measures the speed reaching this device",
+          الحالية: "Current",
+          الجديدة: "New",
+          تغيير: "Change",
+          النظام: "System",
+          "إعادة التشغيل": "Restart",
+          "مسح كل الإعدادات": "Erase all settings",
+          خروج: "Sign out",
+          إغلاق: "Close",
+          "معلومات الجهاز المتصل": "Connected device info",
+          الاسم: "Name",
+          "اسم الجهاز": "Device name",
+          النوع: "Type",
+          الإشارة: "Signal",
+          "مدة الاتصال": "Connected for",
+          دقيقة: "minute",
+          "مجموع البيانات": "Total data",
+          "حد السرعة": "Speed limit",
+          "تعديل الاسم": "Rename",
+          "تحديد السرعة": "Limit speed",
+          "استئناف الإنترنت": "Resume internet",
+          "إيقاف الإنترنت بالمدة": "Pause internet a while",
+          "رفع الحظر": "Unblock",
+          حظر: "Block",
+          "إلغاء تثبيت IP": "Unpin IP",
+          "تثبيت IP": "Pin IP",
+          "الاسم الجديد": "New name",
+          "السرعة Mbps (فارغ": "Speed Mbps (empty",
+          "بلا حد)": "no limit)",
+          "معلومات الجهاز": "Device information",
+          تعديل: "Edit",
+          "اسم بالإنجليزية": "Name in English",
+          الطراز: "Model",
+          "إصدار البرمجة": "Firmware version",
+          "إصدار النظام الحالي": "System version",
+          "إصدار الواجهة": "Interface version",
+          "النواة (Kernel)": "Kernel",
+          المعمارية: "Architecture",
+          "أنوية المعالج": "CPU cores",
+          "الذاكرة الكلية": "Total memory",
+          "عنوان اللوحة": "Panel address",
+          "البوابة الحالية": "Current gateway",
+          "أجهزة الواي فاي": "Wi‑Fi devices",
+          "شبكات محفوظة": "saved networks",
+          "قيد الفحص": "Checking",
+          خارجي: "External",
+          "كابل / WAN": "Cable / WAN",
+          نشطة: "Active",
+          متاحة: "Available",
+          "لا يوجد اتصال خارجي مسجل": "No external connection recorded",
+          "الحالة الحالية": "Current status",
+          "وضع الاتصال": "Connection mode",
+          "الاتصالات الخارجية": "External connections",
+          "وقت آخر قراءة": "Last reading",
+          "سجل الاتصال والتشخيص": "Connection & diagnostics log",
+          "تحديث تلقائي كل 3 ثوانٍ أثناء فتح هذه البطاقة":
+            "Refreshes every 3 seconds while this card is open",
+          "الأحداث المسجلة": "Recorded events",
+          "لا توجد أحداث مسجلة حالياً": "No events recorded yet",
+          "التحويل إلى الإنترنت اللاسلكي": "Switch to wireless internet",
+          "الكابل موصول. عند الاتصال بالشبكة الخارجية يصبح الواي فاي مصدر الإنترنت، ويبقى الكابل احتياطياً يعمل إذا انقطع الواي فاي":
+            "The cable is plugged in. Once connected to the external network, Wi‑Fi becomes the internet source and the cable stays as a backup if Wi‑Fi drops",
+          "متابعة الاتصال": "Continue connecting",
+          إلغاء: "Cancel",
+          "الإعداد الأولي": "Initial setup",
+          "اضبط أسماء شبكات Wi-Fi الداخلية وكلمات المرور الخاصة بها. تطبق الإعدادات بعد الضغط على":
+            "Set your home Wi‑Fi names and passwords. Settings apply after you press",
+          "حفظ وتشغيل": "Save & apply",
+          "الشبكة الخارجية المحددة": "Selected external network",
+          "لم تحدد شبكة بعد": "No network selected yet",
+          "اختيار شبكة خارجية": "Choose external network",
+          "شبكات Wi-Fi الداخلية": "Home Wi‑Fi networks",
+          موحدة: "Unified",
+          "كلمة مرور صفحة الدخول": "Login page password",
+          "كلمة مرور جديدة": "New password",
+          "الكلمة السابقة": "Old password",
+          "غير معروفة": "Unknown",
+          "نفس كلمة مرور الشبكة": "Same as network password",
+          "العنوان وDHCP": "Address & DHCP",
+          "اترك العلامة ليتم الضبط تلقائياً، أو ألغِها لتعديل الإعدادات يدوياً":
+            "Keep ticked for automatic setup, or untick to edit manually",
+          "الإنترنت عبر الكابل": "Cable internet",
+          "الشبكة المحلية": "Local network",
+          "الدمج مفعّل. ستظهر شبكة واحدة باسم":
+            "Merge is on. One network will appear named",
+          "الدمج غير مفعّل. ستبقى شبكتا 5G و2.4G منفصلتين":
+            "Merge is off. 5G and 2.4G stay separate",
+          "جدول التوجيه": "Routing table",
+          "التخزين ونقاط التحميل": "Storage & mount points",
+          "خدمة النسخ الاحتياطي": "Backup service",
+          "تعذر تنزيل النسخة": "Could not download the backup",
+          "حجم النسخة يجب ألا يتجاوز 5 ميجابايت": "Backup must not exceed 5 MB",
+          "جاري رفع ملف النسخة وفحصه": "Uploading and checking the backup",
+          "رمز التأكيد": "Confirmation code",
+          "لم يرجع الخادم رمز تأكيد للاستعادة":
+            "The server returned no restore code",
+          "تم فحص النسخة. راجع حدود الاستعادة ثم أكد التنفيذ":
+            "Backup checked. Review the restore limits, then confirm",
+          "إعدادات المصنع": "Factory settings",
+          "هل تريد إعادة تشغيل الجهاز؟": "Restart the device?",
+          "هل تريد مسح كل الإعدادات والعودة إلى إعدادات المصنع؟":
+            "Erase all settings and return to factory defaults?",
+          نعم: "Yes",
+          "أنشئ نسخة قابلة للتنزيل تحتوي إعدادات Be Mesh وكلمات مرور Wi-Fi والحجب وعناوين WAN والمهام المجدولة. تعامل معها ككلمة مرور سرية":
+            "Create a downloadable backup with Be Mesh settings, Wi‑Fi passwords, blocking, WAN addresses and scheduled tasks. Treat it like a secret password",
+          "نسخ احتياطي لإعدادات Be Mesh": "Back up Be Mesh settings",
+          "استعادة نسخة محفوظة": "Restore a saved backup",
+          "تتضمن النسخة إعدادات Be Mesh، وأسماء وكلمات مرور الشبكات المحفوظة، والحجب وWAN والمهام. لا تشمل إعدادات network وrpcd وwireless وdropbear الأساسية أو معايرة الراديو؛ وتبقى هذه كما هي عند الاستعادة. لن يتم إعادة تشغيل الجهاز تلقائياً":
+            "The backup includes Be Mesh settings, saved network names and passwords, blocking, WAN and tasks. It excludes the base network, rpcd, wireless and dropbear settings and radio calibration; these stay unchanged on restore. The device will not restart automatically",
+          "النسخة التي تم التحقق منها": "Verified backup",
+          "تأكيد الاستعادة": "Confirm restore",
+          "إلغاء الاستعادة": "Cancel restore",
+          "اسم البرنامج": "Package name",
+          تثبيت: "Install",
+          المثبتة: "Installed",
+          "تحديث القوائم": "Update lists",
+          "ما يُثبت هنا يبقى في الذاكرة حتى إعادة التشغيل":
+            "Packages installed here stay in memory until restart",
+          "جاري التحميل…": "Loading…",
+          معطّل: "Disabled",
+          "إعادة تشغيل": "Restart",
+          تعطيل: "Disable",
+          تمكين: "Enable",
+          "لا توجد بيانات": "No data",
+          "الشبكة 10.0.0.0/24": "Network 10.0.0.0/24",
+          ثابت: "Static",
+          "إعادة تشغيل يومية عند": "Daily restart at",
+          "مسح الكل": "Clear all",
+          "تعديل هذا الموعد لا يغيّر المهام الأخرى. زر مسح الكل يحذف موعد Be Mesh فقط":
+            "Editing this schedule leaves other tasks unchanged. Clear all removes only the Be Mesh schedule",
+          "رقم العملية PID": "Process ID (PID)",
+          إنهاء: "End",
+          "اختر المدة": "Choose duration",
+          دقائق: "minutes",
+          موافق: "OK",
+          "العرض الأكبر أسرع، والأصغر أثبت في الأماكن المزدحمة":
+            "Wider is faster; narrower is steadier in crowded places",
+          القصوى: "Maximum",
+          "هي الحد المسموح للجهاز. تشمل القوة البث المحلي والاتصال الخارجي على النطاق نفسه":
+            "is the limit allowed for the device. Power covers local broadcast and the external link on the same band",
+          "الحد الأقصى 4 ميجابايت": "Maximum size 4 MB",
+          "تثبيت ملف غير موقّع": "Install unsigned file",
+          "؟ ثبّت الملفات التي تثق بمصدرها فقط":
+            "? Only install files whose source you trust",
+          "جاري الرفع": "Uploading",
+          "البحث عن الشبكات الخارجية": "Searching for external networks",
+          اضغط: "Press",
+          "تم الاتصال بالإنترنت": "Connected to the internet",
+          "لا يوجد اتصال بالراوتر، أعد الاتصال بالشبكة":
+            "No connection to the router, reconnect to the network",
+          "تم تشغيل SSH على المنفذ 22": "SSH started on port 22",
+          "تم إيقاف SSH لهذه الجلسة": "SSH stopped for this session",
+          "لتثبيت الملف": "to install the file",
+          "جاري إنشاء النسخة الاحتياطية": "Creating backup",
+          "لم يرجع اسم ملف النسخة": "No backup file name returned",
+          "تم إنشاء النسخة وبدء تنزيلها إلى ملفات الجهاز":
+            "Backup created and downloading to your device",
+          "رمز التأكيد غير مطابق": "Confirmation code does not match",
+          "جاري استعادة الإعدادات": "Restoring settings",
+          "يمكنك إعادة تحميل الواجهة": "You can reload the interface",
+          "تم مسح نتائج البحث": "Search results cleared",
+          "تم تحديث حالة الاتصال": "Connection status updated",
+          "جاري فحص أفضل قناة، الرجاء الانتظار":
+            "Finding the best channel, please wait",
+          "اكتب المدة": "Enter the duration",
+          "تم التطبيق": "Applied",
+          "تعذر تغيير القناة. لا يمكن تغييرها أثناء اتصال هذا النطاق بشبكة خارجية":
+            "Could not change channel. It cannot change while this band is connected to an external network",
+          "جاري إعادة التشغيل…": "Restarting…",
+          "تمت إعادة ضبط الإعدادات": "Settings have been reset",
+          "انقطع الاتصال بالراوتر": "Router connection lost",
+          "اكتب اسم البرنامج": "Enter the package name",
+          "جاري التنفيذ…": "Working…",
+          "اختر وقتاً يومياً صحيحاً": "Choose a valid daily time",
+          "جاري البحث عن الشبكات القريبة، الرجاء الانتظار":
+            "Searching for nearby networks, please wait",
+          "جاري الاتصال… ستعود شبكة الواي فاي خلال 30 ثانية تقريباً":
+            "Connecting… Wi‑Fi returns in about 30 seconds",
+          "إذا انفصل هاتفك فسوف تعود الشبكة خلال 30 ثانية":
+            "If your phone disconnects, the network returns within 30 seconds",
+          "لا يوجد تغيير": "No change",
+          "جاري تغيير وضع الجهاز إلى Repeater، الرجاء الانتظار":
+            "Switching to Repeater mode, please wait",
+          "جاري تغيير وضع الجهاز إلى كابل الإيثرنت، الرجاء الانتظار":
+            "Switching to Ethernet cable mode, please wait",
+          "انقطع اتصالك أثناء التنفيذ. أعد الاتصال بالشبكة وانتظر دقيقة":
+            "Connection lost during the operation. Reconnect and wait a minute",
+        };
+        D["إظهار كلمة المرور"] = "Show password";
+        Object.assign(D, {
+          "الواي فاي": "WI-FI",
+          "نفس كلمة الشبكة": "Network Password",
+          ذهبي: "Gold",
+          وردي: "Rose",
+          نعناعي: "Mint",
+          أسود: "Black",
+          "حجم الخط": "Font size",
+          عادي: "Normal",
+          صغير: "Small",
+          كبير: "Large",
+        });
+        const re = new RegExp(
+          "(?<![\\u0621-\\u065F])(" +
+            Object.keys(D)
+              .sort((a, b) => b.length - a.length)
+              .map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+              .join("|") +
+            ")(?![\\u0621-\\u065F])",
+          "g",
+        );
+        const tr = (s) =>
+          /[\u0600-\u06FF]/.test(s)
+            ? s
+                .replace(re, (m) => D[m])
+                .replace(/،/g, ",")
+                .replace(/؟/g, "?")
+            : s;
+        let act = "";
+        document.addEventListener(
+          "click",
+          (e) => {
+            const x = e.target.closest("[data-a]");
+            if (x && x.dataset.a !== "close") act = x.dataset.a;
+          },
+          true,
+        );
+        const msg = (s) => {
+          const v = tr(s);
+          if (!/[\u0621-\u064A]/.test(v)) return v;
+          return /scan/.test(act) && /اكتمل|البحث|الشبك/.test(s) && !/تعذر|فشل|خطأ|لا يمكن/.test(s) ? "Search complete. Nearby networks are listed" : s;
+        };
+        const skip = (e) =>
+          e && e.closest("script,style,pre,textarea,[data-keep]");
+        const walk = (n) => {
+          if (n.nodeType === 3) {
+            if (!skip(n.parentElement)) {
+              const v =
+                n.parentElement && n.parentElement.id === "toast"
+                  ? msg(n.data)
+                  : tr(n.data);
+              if (v !== n.data) n.data = v;
+            }
+            return;
+          }
+          if (n.nodeType !== 1 || (skip(n) && !n.matches("textarea"))) return;
+          for (const a of ["placeholder", "aria-label", "title"]) {
+            const x = n.getAttribute(a);
+            if (x) {
+              const v = tr(x);
+              if (v !== x) n.setAttribute(a, v);
+            }
+          }
+          if (n.hasAttribute("dir") && n.getAttribute("dir") === "rtl")
+            n.dir = "ltr";
+          n.childNodes.forEach(walk);
+        };
+        walk(document.body);
+        new MutationObserver((ms) =>
+          ms.forEach((m) => {
+            if (m.type === "childList") m.addedNodes.forEach(walk);
+            else walk(m.target);
+          }),
+        ).observe(document.body, {
+          subtree: true,
+          childList: true,
+          characterData: true,
+          attributes: true,
+          attributeFilter: ["placeholder", "aria-label", "title"],
+        });
+        const c = window.confirm.bind(window);
+        window.confirm = (m) => c(tr(String(m)));
+      })();
+    </script>
+  <script>(()=>{const w=$("#wiz"),d=$("#dlg");
+const hero=()=>{if(!I||w.querySelector(".hero"))return;const f=w.querySelector("section");if(!f)return;const p=f.textContent.replace(f.querySelector("h2")?.textContent||"","").trim();f.remove();
+w.insertAdjacentHTML("afterbegin",`<div class="hero"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M2 9c6-5 14-5 20 0M5.5 12.5c4-3.500 9-3.500 13 0M9 16c2-1.500 4-1.500 6 0M12 19.500h.01"/></svg><h1>لنجهّز شبكتك</h1><p>${E(p)}</p><div class="chips"></div></div>`)};
+new MutationObserver(hero).observe(w,{childList:true,subtree:true});
+/* زر الرجوع يغلق النافذة أو الإعداد */
+let n=0,skip=0;const sync=()=>{const c=(!w.hidden)+d.open;while(n<c)history.pushState({ov:++n},"");if(c<n){skip++;history.go(c-n);n=c}};
+for(const e of [w,d])new MutationObserver(sync).observe(e,{attributes:true,attributeFilter:["hidden","open"]});
+addEventListener("popstate",()=>{if(skip){skip--;return}if(!n)return;n--;if(d.open)d.close();else w.hidden=true});
+})()</script>
+<script>let rbTime = null, rbLoaded = false, rbKnown = false, rbDays = null;
+const dayRow = (g, sel) => `<div class="row days" data-g="${g}">` + ["أحد","إثنين","ثلاثاء","أربعاء","خميس","جمعة","سبت"].map((n, i) => `<label><input type="checkbox" value="${i}" ${!sel || sel.split(",").includes(String(i)) ? "checked" : ""}><span>${n}</span></label>`).join("") + `</div>`;
+const pickDays = (g) => [...document.querySelectorAll(`.days[data-g="${g}"] input:checked`)].map((x) => x.value).join(",");
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-all]"); if (b) b.parentElement.querySelectorAll("input").forEach((x) => (x.checked = true)); });
+(()=>{const chips=()=>{const c=$("#wiz .chips");if(!c||!I)return;const dev=I.clients.filter(x=>x.online||x.wired).length,k=[I.inet,I.cable,isRep(),dev].join();if(c.dataset.k===k)return;c.dataset.k=k;
+c.innerHTML=`<span class="${I.inet?"ok":"no"}">${I.inet?"الإنترنت متاح":"الإنترنت غير متاح"}</span>${isRep()?"<span>Repeater</span>":""}<span class="cab ${I.cable?"up":"down"}">كابل الإنترنت: <b class="${I.cable?"up":"down"}">${I.cable?"متصل":"غير متصل"}</b></span><span>الأجهزة: ${dev}</span>`};
+new MutationObserver(chips).observe($("#wiz"),{childList:true,subtree:true});
+const load_=async()=>{rbLoaded=true;try{const r=await net("sys","cron"),j=(r.lines||[]).find(x=>x.includes("ERO1-DAILY-REBOOT")),m=j&&j.match(/^(\d{1,2})\s+(\d{1,2})\s/);rbTime=m?m[2].padStart(2,"0")+":"+m[1].padStart(2,"0"):null;const n=j&&j.match(/ERO1-DAILY-REBOOT (\d\d:\d\d) ([0-6,]+)/);if(n){rbTime=n[1];rbDays=n[2]}else rbDays=null;rbKnown=true;if(page===3)render(true)}catch{rbLoaded=false}};
+let wait=0;setInterval(()=>{chips();if(tok&&I&&page===3&&!rbLoaded&&Date.now()>wait){wait=Date.now()+10000;load_()}},1000);
+$("#dlg").addEventListener("close",()=>{rbLoaded=false;wait=0});
+document.addEventListener("click",async e=>{
+const save=e.target.closest('[data-a="hostname"],[data-a="name"],[data-a="limit"]');if(save){const box=save.closest("#hn,#en,#es");if(box)setTimeout(()=>box.hidden=true,0)}
+const b=e.target.closest("[data-rb]");if(!b)return;
+if(b.dataset.rb==="add"){const f=$("#dlg .cron-add");f.hidden=!f.hidden;return}
+if(b.dataset.rb==="addsave"){const t=$("#cron-t").value;if(!t)return toast("اختر وقتاً يومياً صحيحاً.");b.disabled=true;try{await net("sys","cronset",["reboot",t,-new Date().getTimezoneOffset(),"0,1,2,3,4,5,6"].join("|"));toast("تم حفظ موعد إعادة التشغيل");rbLoaded=false;sysDlg("cron")}catch(err){b.disabled=false;toast(err.message)}return}
+const on=$("#rbon").checked,t=$("#rbt").value;if(on&&!t)return toast("اختر وقتاً يومياً صحيحاً.");const days=pickDays("rb");if(on&&!days)return toast("اختر يوماً واحداً على الأقل");b.disabled=true;
+try{await net("sys","cronset",on?["reboot",t,-new Date().getTimezoneOffset(),days].join("|"):"clear");rbTime=on?t:null;rbDays=days;toast(on?"تم حفظ موعد إعادة التشغيل":"تم إلغاء إعادة التشغيل المجدولة");render(true)}catch(err){b.disabled=false;toast(err.message)}});
+})()</script>
+</body>
+</html>
