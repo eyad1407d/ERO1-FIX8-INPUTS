@@ -1,5 +1,5 @@
-name: Qarar Inventory - Validate and Package
-run-name: Qarar Inventory source check (${{ github.event_name }})
+name: Qarar Inventory 0.3.4 - Source Intake
+run-name: Qarar Inventory 0.3.4 source check (${{ github.event_name }})
 
 on:
   workflow_dispatch:
@@ -7,14 +7,15 @@ on:
     branches:
       - main
     paths:
-      - 'QararInventory.zip'
+      - 'QARAR_INVENTORY_ANDROID_0.3.4_DATABASE_MIGRATION_FIX_FULL.zip'
+      - '.github/workflows/qarar-inventory-intake.yml'
 
 permissions:
   contents: read
 
 jobs:
-  validate-and-publish:
-    name: Validate ZIP and publish artifact
+  validate-and-upload:
+    name: Validate ZIP and upload source artifact
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -22,7 +23,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Validate ZIP and create SHA-256 manifest
+      - name: Verify source archive and calculate SHA-256
         shell: bash
         run: |
           set -euo pipefail
@@ -31,16 +32,17 @@ jobs:
           from zipfile import ZipFile, BadZipFile
           import hashlib
           import os
+          import re
 
-          archive = Path("QararInventory.zip")
+          archive = Path("QARAR_INVENTORY_ANDROID_0.3.4_DATABASE_MIGRATION_FIX_FULL.zip")
           if not archive.is_file():
-              raise SystemExit("ERROR: QararInventory.zip was not found in the repository root.")
+              raise SystemExit(f"ERROR: source archive not found: {archive}")
 
           size = archive.stat().st_size
           if size <= 0:
-              raise SystemExit("ERROR: QararInventory.zip is empty.")
+              raise SystemExit("ERROR: source archive is empty")
           if size > 100 * 1024 * 1024:
-              raise SystemExit("ERROR: archive exceeds the 100 MiB intake safety limit.")
+              raise SystemExit("ERROR: source archive exceeds the 100 MiB safety limit")
 
           digest = hashlib.sha256()
           with archive.open("rb") as stream:
@@ -50,44 +52,45 @@ jobs:
 
           try:
               with ZipFile(archive) as zf:
-                  members = zf.infolist()
-                  if not members:
-                      raise SystemExit("ERROR: ZIP contains no entries.")
-                  bad_member = zf.testzip()
-                  if bad_member is not None:
-                      raise SystemExit(f"ERROR: ZIP CRC test failed for an entry: {bad_member}")
-                  for item in members:
-                      name = item.filename.replace("\\", "/")
-                      if name.startswith("/") or any(part == ".." for part in name.split("/")):
-                          raise SystemExit(f"ERROR: unsafe archive path detected: {item.filename}")
-          except BadZipFile:
-              raise SystemExit("ERROR: QararInventory.zip is not a valid ZIP archive.")
+                  entries = zf.infolist()
+                  if not entries:
+                      raise SystemExit("ERROR: ZIP has no entries")
+                  bad_entry = zf.testzip()
+                  if bad_entry is not None:
+                      raise SystemExit(f"ERROR: ZIP CRC check failed: {bad_entry}")
+                  for entry in entries:
+                      name = entry.filename.replace("\\", "/")
+                      parts = name.split("/")
+                      if name.startswith("/") or re.match(r"^[A-Za-z]:", name) or ".." in parts:
+                          raise SystemExit(f"ERROR: unsafe ZIP path: {entry.filename}")
+          except BadZipFile as exc:
+              raise SystemExit(f"ERROR: invalid ZIP archive: {exc}")
 
-          manifest = Path("QARAR_INVENTORY_SOURCE_MANIFEST.txt")
+          manifest = Path("QARAR_INVENTORY_0.3.4_SOURCE_SHA256.txt")
           manifest.write_text(
-              "Qarar Inventory source intake\n"
+              "Qarar Inventory 0.3.4 source archive verification\n"
               f"File: {archive.name}\n"
               f"Size bytes: {size}\n"
+              f"ZIP entries: {len(entries)}\n"
               f"SHA-256: {sha256}\n"
-              f"ZIP entries: {len(members)}\n"
               f"Repository: {os.environ.get('GITHUB_REPOSITORY', 'unknown')}\n"
               f"Commit: {os.environ.get('GITHUB_SHA', 'unknown')}\n",
               encoding="utf-8",
           )
 
-          print("ARCHIVE_VALIDATION=PASS")
-          print(f"ARCHIVE_SIZE_BYTES={size}")
-          print(f"ARCHIVE_ENTRIES={len(members)}")
-          print(f"ARCHIVE_SHA256={sha256}")
+          print("ZIP_VALIDATION=PASS")
+          print(f"ZIP_SIZE_BYTES={size}")
+          print(f"ZIP_ENTRIES={len(entries)}")
+          print(f"ZIP_SHA256={sha256}")
           PY
 
-      - name: Upload validated source archive as workflow artifact
+      - name: Upload original ZIP and SHA-256 manifest
         uses: actions/upload-artifact@v4
         with:
-          name: QARAR-INVENTORY-SOURCE
+          name: QARAR-INVENTORY-0.3.4-SOURCE
           path: |
-            QararInventory.zip
-            QARAR_INVENTORY_SOURCE_MANIFEST.txt
+            QARAR_INVENTORY_ANDROID_0.3.4_DATABASE_MIGRATION_FIX_FULL.zip
+            QARAR_INVENTORY_0.3.4_SOURCE_SHA256.txt
           if-no-files-found: error
           retention-days: 1
           compression-level: 0
