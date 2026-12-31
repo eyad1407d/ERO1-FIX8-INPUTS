@@ -1,0 +1,57 @@
+name: Export UPDATE-14 Release Asset
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  export-update14:
+    name: Download and verify UPDATE-14 MASTER
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Download the exact GitHub Release asset
+        shell: bash
+        env:
+          ASSET_URL: https://github.com/eyad1407d/ERO1-FIX8-INPUTS/releases/download/ddd/BE-MESH-ERO1-V16-UI-UPDATE-14-MASTER.zip
+          ASSET_NAME: BE-MESH-ERO1-V16-UI-UPDATE-14-MASTER.zip
+          EXPECTED_SHA256: 45d41888f8e69ab6c5ded9617555dd100d4552001f8bb44407026752a5b331ed
+        run: |
+          set -euo pipefail
+          mkdir -p payload
+          curl \
+            --fail \
+            --location \
+            --retry 4 \
+            --retry-all-errors \
+            --silent \
+            --show-error \
+            "$ASSET_URL" \
+            --output "payload/$ASSET_NAME"
+
+          printf '%s  %s\n' "$EXPECTED_SHA256" "$ASSET_NAME" > payload/SHA256SUMS
+          (
+            cd payload
+            sha256sum --check --strict SHA256SUMS
+          )
+
+          unzip -tq "payload/$ASSET_NAME"
+          printf 'Release tag: ddd\nAsset: %s\nSize: ' "$ASSET_NAME" > payload/SOURCE.txt
+          stat --format='%s bytes' "payload/$ASSET_NAME" >> payload/SOURCE.txt
+          printf 'Expected SHA-256: %s\n' "$EXPECTED_SHA256" >> payload/SOURCE.txt
+          printf 'Archive integrity: PASS\n' >> payload/SOURCE.txt
+
+          echo 'UPDATE-14 release asset downloaded, hash-verified, and ZIP integrity-checked.'
+          ls -lh payload
+
+      - name: Upload the verified archive as a workflow artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: BE-MESH-ERO1-UPDATE-14-MASTER-VERIFIED
+          path: payload/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
