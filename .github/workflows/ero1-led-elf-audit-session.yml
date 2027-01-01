@@ -1,0 +1,307 @@
+
+name: ERO1 LED ELF Audit - Work Session
+
+run-name: ERO1 LED ELF Audit - ${{ github.ref_name }}
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ero1-led-elf-audit-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    name: Static Broadcom LED and CMS Analysis
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Validate and extract router audit archive
+        id: source
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          ARCHIVE="ero1-led-elf-audit.tar.gz"
+
+          test -s "$ARCHIVE"
+
+          SIZE="$(wc -c < "$ARCHIVE" | tr -d '[:space:]')"
+          SHA256="$(sha256sum "$ARCHIVE" | awk '{print $1}')"
+
+          echo "ARCHIVE_SIZE=$SIZE"
+          echo "ARCHIVE_SHA256=$SHA256"
+
+          mkdir -p audit-output/extracted
+
+          tar -tzf "$ARCHIVE" > audit-output/archive-list.txt
+
+          if grep -Eq '(^/|(^|/)\.\.(/|$))' audit-output/archive-list.txt; then
+            echo "UNSAFE_ARCHIVE_PATH=FAIL"
+            exit 1
+          fi
+
+          tar -xzf "$ARCHIVE" \
+            --no-same-owner \
+            --no-same-permissions \
+            -C audit-output/extracted
+
+          ROOT="audit-output/extracted/ero1-led-elf-audit"
+
+          test -d "$ROOT"
+
+          REQUIRED_FILES=(
+            kernel-config.gz
+            kernel-led-symbols.txt
+            kernel-version.txt
+            ld-linux.so.3
+            libc.so.6
+            libgcc_s.so.1
+            libcrypt.so.1
+            libcms_core.so
+            libcms_util.so
+            libcms_msg.so
+            libcms_dal.so
+            libcms_cli.so
+            libcms_qdm.so
+            libbcm_boardctl.so
+            libbcm_crc.so
+            libbcm_flashutil.so
+            wlmngr2
+            wlevt2
+          )
+
+          for NAME in "${REQUIRED_FILES[@]}"; do
+            if [ ! -s "$ROOT/$NAME" ]; then
+              echo "MISSING_REQUIRED_FILE=$NAME"
+              exit 1
+            fi
+          done
+
+          (
+            cd "$ROOT"
+            sha256sum *
+          ) > audit-output/input-files.sha256
+
+          sha256sum "$ARCHIVE" > audit-output/archive.sha256
+
+          echo "archive_size=$SIZE" >> "$GITHUB_OUTPUT"
+          echo "archive_sha256=$SHA256" >> "$GITHUB_OUTPUT"
+
+          echo "ARCHIVE_VALIDATION=PASS"
+          echo "REQUIRED_FILES=PASS"
+
+      - name: Install ARM ELF inspection tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            binutils-arm-linux-gnueabi \
+            file
+
+          arm-linux-gnueabi-readelf --version
+          arm-linux-gnueabi-objdump --version
+
+      - name: Inspect ELF headers and dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          ROOT="audit-output/extracted/ero1-led-elf-audit"
+          REPORT="audit-output/elf-static-analysis.txt"
+
+          {
+            echo "ERO1 LED ELF STATIC AUDIT"
+            echo "========================="
+            echo
+            echo "KERNEL VERSION"
+            cat "$ROOT/kernel-version.txt"
+            echo
+
+            echo "KERNEL LED SYMBOLS"
+            grep -E \
+              'boardLedCtrl|kerSysLedCtrl|bcm_led_driver_set|bcm_gpio_set_dir|bcm_gpio_set_data|__ksymtab_' \
+              "$ROOT/kernel-led-symbols.txt" || true
+
+            echo
+            echo "KERNEL GPIO / LED CONFIGURATION"
+            gzip -cd "$ROOT/kernel-config.gz" |
+              grep -E 'CONFIG_GPIOLIB|CONFIG_NEW_LEDS|CONFIG_LEDS' || true
+
+            echo
+            echo "ELF FILE INSPECTION"
+
+            for F in "$ROOT"/*.so \
+                     "$ROOT"/wlmngr2 \
+                     "$ROOT"/wlevt2 \
+                     "$ROOT"/ld-linux.so.3 \
+                     "$ROOT"/libc.so.6
+            do
+              [ -f "$F" ] || continue
+
+              echo
+              echo "########################################"
+              echo "FILE: $F"
+              echo "########################################"
+
+              file "$F"
+
+              echo
+              echo "--- ELF HEADER"
+              arm-linux-gnueabi-readelf -h "$F" 2>&1
+
+              echo
+              echo "--- DYNAMIC DEPENDENCIES"
+              arm-linux-gnueabi-readelf -d "$F" 2>&1 |
+                grep -E 'NEEDED|SONAME|RPATH|RUNPATH' || true
+
+              echo
+              echo "--- DEFINED CMS / BOARD / LED SYMBOLS"
+              arm-linux-gnueabi-nm -D --defined-only "$F" 2>&1 |
+                grep -E \
+                  'cmsLed_|devCtl_boardIoctl|cmsMsg_|kerSysLedCtrl|boardLedCtrl|bcm_led_driver_set' || true
+
+              echo
+              echo "--- UNDEFINED DYNAMIC SYMBOLS"
+              arm-linux-gnueabi-nm -D --undefined-only "$F" 2>&1
+            done
+          } > "$REPORT"
+
+      - name: Disassemble Broadcom LED functions
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          ROOT="audit-output/extracted/ero1-led-elf-audit"
+          REPORT="audit-output/led-function-disassembly.txt"
+
+          {
+            echo "ERO1 BROADCOM LED FUNCTION DISASSEMBLY"
+            echo "======================================"
+
+            for F in \
+              "$ROOT/libcms_core.so" \
+              "$ROOT/libcms_util.so" \
+              "$ROOT/libbcm_boardctl.so"
+            do
+              [ -f "$F" ] || continue
+
+              for SYMBOL in \
+                cmsLed_setWanConnected \
+                cmsLed_setWanDisconnected \
+                cmsLed_setWanFailed \
+                devCtl_boardIoctl
+              do
+                echo
+                echo "======================================"
+                echo "FILE: $F"
+                echo "SYMBOL: $SYMBOL"
+                echo "======================================"
+
+                arm-linux-gnueabi-objdump \
+                  -d --disassemble="$SYMBOL" "$F" 2>&1 || true
+              done
+            done
+          } > "$REPORT"
+
+      - name: Inspect board control strings
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          ROOT="audit-output/extracted/ero1-led-elf-audit"
+          REPORT="audit-output/board-control-strings.txt"
+
+          {
+            for F in \
+              "$ROOT/wlmngr2" \
+              "$ROOT/wlevt2" \
+              "$ROOT/libcms_core.so" \
+              "$ROOT/libcms_util.so" \
+              "$ROOT/libcms_dal.so" \
+              "$ROOT/libbcm_boardctl.so"
+            do
+              [ -f "$F" ] || continue
+
+              echo
+              echo "===== $F ====="
+
+              strings "$F" |
+                grep -iE \
+                  'cmsLed_|BOARD_IOCTL_LED_CTRL|BOARD_LED_NAME|kerSysLedCtrl|boardLedCtrl|devCtl_boardIoctl|WanConnected|WanDisconnected|WanFailed|brcmboard|GPIO|LED' |
+                head -n 200 || true
+            done
+          } > "$REPORT"
+
+      - name: Generate work session manifest
+        shell: bash
+        env:
+          SOURCE_SHA256: ${{ steps.source.outputs.archive_sha256 }}
+          SOURCE_SIZE: ${{ steps.source.outputs.archive_size }}
+        run: |
+          set -euo pipefail
+
+          cat > audit-output/session-manifest.txt <<EOF
+          PROJECT=Be Mesh ERO1
+          SESSION=ERO1-LED-ELF-AUDIT
+          REPOSITORY=${GITHUB_REPOSITORY}
+          BRANCH=${GITHUB_REF_NAME}
+          COMMIT=${GITHUB_SHA}
+          WORKFLOW_RUN_ID=${GITHUB_RUN_ID}
+          WORKFLOW_RUN_URL=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}
+          SOURCE_ARCHIVE=ero1-led-elf-audit.tar.gz
+          SOURCE_SIZE=${SOURCE_SIZE}
+          SOURCE_SHA256=${SOURCE_SHA256}
+          ANALYSIS_MODE=STATIC_ONLY
+          ROUTER_ACCESS=NONE
+          EXECUTABLES_RUN=NONE
+          FLASH_OPERATIONS=NONE
+          GPIO_OR_LED_OPERATIONS=NONE
+          EOF
+
+      - name: Publish work session summary
+        shell: bash
+        env:
+          SOURCE_SHA256: ${{ steps.source.outputs.archive_sha256 }}
+          SOURCE_SIZE: ${{ steps.source.outputs.archive_size }}
+        run: |
+          {
+            echo "## ERO1 LED ELF Audit - Work Session"
+            echo
+            echo "- Archive validation: PASS"
+            echo "- Required files: PASS"
+            echo "- Archive size: $SOURCE_SIZE bytes"
+            echo "- Archive SHA-256: \`$SOURCE_SHA256\`"
+            echo "- Static ELF analysis: completed"
+            echo "- ARM function disassembly: completed"
+            echo "- Router operations: none"
+            echo "- Flash / NAND operations: none"
+            echo "- GPIO / LED operations: none"
+            echo
+            echo "### Generated reports"
+            echo "- elf-static-analysis.txt"
+            echo "- led-function-disassembly.txt"
+            echo "- board-control-strings.txt"
+            echo "- input-files.sha256"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload complete ERO1 LED audit work session
+        uses: actions/upload-artifact@v7
+        with:
+          name: ERO1-LED-ELF-AUDIT-WORK-SESSION
+          path: |
+            ero1-led-elf-audit.tar.gz
+            audit-output/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 6
