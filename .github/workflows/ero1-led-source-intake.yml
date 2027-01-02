@@ -6,6 +6,10 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: bash
+
 concurrency:
   group: ero1-led-source-intake
   cancel-in-progress: false
@@ -16,7 +20,7 @@ jobs:
     timeout-minutes: 90
     steps:
       - name: Download and verify the exact release asset
-        shell: bash
+        id: verify
         env:
           ASSET_URL: https://github.com/eyad1407d/ERO1-FIX8-INPUTS/releases/download/ddd/VAP464n-00.08.25.tar.bz2
           EXPECTED_SHA256: d65a99547e885d7296e978967afa55a134bcd00535531bba65fd4fe12b698b78
@@ -31,13 +35,13 @@ jobs:
             "$ASSET_URL" -o "$archive"
 
           actual_size="$(wc -c < "$archive" | tr -d '[:space:]')"
-          if [ "$actual_size" != "$EXPECTED_SIZE" ]; then
+          if [[ "$actual_size" != "$EXPECTED_SIZE" ]]; then
             echo "ERROR: size mismatch: expected $EXPECTED_SIZE, got $actual_size" >&2
             exit 1
           fi
 
           actual_sha256="$(sha256sum "$archive" | awk '{print $1}')"
-          if [ "$actual_sha256" != "$EXPECTED_SHA256" ]; then
+          if [[ "$actual_sha256" != "$EXPECTED_SHA256" ]]; then
             echo "ERROR: SHA-256 mismatch: expected $EXPECTED_SHA256, got $actual_sha256" >&2
             exit 1
           fi
@@ -55,7 +59,9 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Index source and collect LED, GPIO, board and kernel build files
-        shell: bash
+        id: index
+        env:
+          PYTHONUNBUFFERED: "1"
         run: |
           set -euo pipefail
           python3 - <<'PY'
@@ -72,13 +78,12 @@ jobs:
           source_out = out / "source"
           source_out.mkdir(exist_ok=True)
 
-          # Only relevant text sources/build metadata are copied into the artifact.
-          # The original 424 MB release asset is verified but is not duplicated.
+          # Safety/resource limits for a read-only source intake.
           MAX_TEXT_FILE = 32 * 1024 * 1024
           MAX_NESTED_ARCHIVE = 420 * 1024 * 1024
           MAX_SELECTED_TOTAL = 180 * 1024 * 1024
-          MAX_NESTED_COUNT = 8
-          MAX_DEPTH = 3
+          MAX_NESTED_COUNT = 20
+          MAX_DEPTH = 4
 
           text_suffixes = {
               ".c", ".h", ".hpp", ".hh", ".cc", ".cpp", ".s",
@@ -99,7 +104,10 @@ jobs:
               r"gpio.{0,80}led|led.{0,80}gpio",
               re.IGNORECASE,
           )
-          archive_suffixes = (".tar", ".tar.gz", ".tar.bz2", ".tar.xz", ".tgz", ".tbz2", ".txz")
+          archive_suffixes = (
+              ".tar", ".tar.gz", ".tar.bz2", ".tar.xz", ".tgz", ".tbz2", ".txz"
+          )
+
           nested_count = 0
           selected_total = 0
           member_count = 0
@@ -109,20 +117,28 @@ jobs:
           hit_blocks = []
           scanned_archives = []
           root_makefiles = []
+          member_inventory = []
 
-         def safe_parts(member_name):
-    # Vendor SDK archives may contain absolute POSIX paths.
-    # Strip leading root markers, but reject directory traversal.
-    p = PurePosixPath(member_name)
-    parts = tuple(x for x in p.parts if x not in ("", "/", "."))
-    if not parts or ".." in parts:
-        return None
-    return parts
+          def safe_parts(member_name):
+              # Vendor SDK archives may store paths beginning with '/'.
+              # Remove root/current-directory markers, while rejecting traversal.
+              normalized = str(member_name).replace("\\", "/")
+              path = PurePosixPath(normalized)
+              parts = tuple(part for part in path.parts if part not in ("", "/", "."))
+              if not parts or ".." in parts:
+                  return None
+              # Reject drive-like and NUL-containing components as an extra safeguard.
+              if any("\x00" in part or re.match(r"^[A-Za-z]:$", part) for part in parts):
+                  return None
+              return parts
 
           def interesting_path(lower_path, basename):
               if any(token in lower_path for token in ("boardparm", "947189", "ero1", "/dts/", "/dts-")):
                   return True
-              if basename in {".config", "modules.symvers", "system.map", "version.h", "autoconf.h", "utsrelease.h"}:
+              if basename in {
+                  ".config", "modules.symvers", "system.map", "version.h",
+                  "autoconf.h", "utsrelease.h"
+              }:
                   return True
               if "/include/generated/" in lower_path or "/include/config/" in lower_path:
                   return True
@@ -135,87 +151,149 @@ jobs:
           def save_source(label, rel_parts, data, reason):
               global selected_total
               if selected_total + len(data) > MAX_SELECTED_TOTAL:
-                  skipped.append({"archive": label, "path": "/".join(rel_parts), "reason": "selected-size-limit", "bytes": len(data)})
+                  skipped.append({
+                      "archive": label,
+                      "path": "/".join(rel_parts),
+                      "reason": "selected-size-limit",
+                      "bytes": len(data),
+                  })
                   return
+
               target = source_out / label
               for part in rel_parts:
                   target = target / part
               target.parent.mkdir(parents=True, exist_ok=True)
               target.write_bytes(data)
               selected_total += len(data)
-              saved.append({"archive": label, "path": "/".join(rel_parts), "bytes": len(data), "reason": reason})
+              saved.append({
+                  "archive": label,
+                  "path": "/".join(rel_parts),
+                  "bytes": len(data),
+                  "reason": reason,
+              })
 
           def scan_archive(path, label, depth=0):
               global nested_count, member_count
-              scanned_archives.append({"label": label, "path": path.name, "depth": depth, "bytes": path.stat().st_size})
+              scanned_archives.append({
+                  "label": label,
+                  "path": path.name,
+                  "depth": depth,
+                  "bytes": path.stat().st_size,
+              })
+
               try:
-                  tf = tarfile.open(path, mode="r:*")
+                  tar = tarfile.open(path, mode="r:*")
               except Exception as exc:
                   errors.append(f"Cannot open {label}: {type(exc).__name__}: {exc}")
                   return
 
-              with tf:
-                  for member in tf:
+              with tar:
+                  for member in tar:
                       member_count += 1
+                      member_inventory.append({
+                          "archive": label,
+                          "path": member.name,
+                          "bytes": member.size,
+                          "type": "file" if member.isfile() else "other",
+                      })
+
                       if not member.isfile():
                           continue
+
                       parts = safe_parts(member.name)
                       if not parts:
-                          skipped.append({"archive": label, "path": member.name, "reason": "unsafe-path", "bytes": member.size})
+                          skipped.append({
+                              "archive": label,
+                              "path": member.name,
+                              "reason": "unsafe-path",
+                              "bytes": member.size,
+                          })
                           continue
 
                       rel = "/".join(parts)
                       lower = (label + "/" + rel).lower()
-                      base = parts[-1].lower()
-                      suffix = Path(base).suffix
-                      is_text = suffix in text_suffixes or base in special_text_names
-                      path_relevant = interesting_path(lower, base)
+                      basename = parts[-1].lower()
+                      suffix = Path(basename).suffix
+                      is_text = suffix in text_suffixes or basename in special_text_names
+                      path_relevant = interesting_path(lower, basename)
 
-                      # Inspect nested Linux/kernel/source tarballs instead of copying them wholesale.
-                      is_nested_archive = base.endswith(archive_suffixes) and any(
-                          token in lower for token in ("linux", "kernel", "src-linux", "source")
-                      )
+                      # Inspect every nested tar archive, even if its filename does not
+                      # contain 'linux', 'kernel', or 'source'.
+                      is_nested_archive = basename.endswith(archive_suffixes)
                       if is_nested_archive and depth < MAX_DEPTH and nested_count < MAX_NESTED_COUNT:
                           if member.size <= MAX_NESTED_ARCHIVE:
                               nested_count += 1
                               nested_tmp = None
                               try:
-                                  stream = tf.extractfile(member)
+                                  stream = tar.extractfile(member)
                                   if stream is None:
                                       raise RuntimeError("tar member has no data stream")
-                                  with tempfile.NamedTemporaryFile(prefix="ero1-nested-", suffix=".tar", delete=False) as tmp:
+
+                                  with tempfile.NamedTemporaryFile(
+                                      prefix="ero1-nested-", suffix=".tar", delete=False
+                                  ) as tmp:
                                       nested_tmp = Path(tmp.name)
                                       remaining = member.size
-                                      while remaining:
+                                      while remaining > 0:
                                           chunk = stream.read(min(1024 * 1024, remaining))
                                           if not chunk:
                                               raise EOFError("short read while copying nested archive")
                                           tmp.write(chunk)
                                           remaining -= len(chunk)
-                                  nested_label = f"nested_{nested_count:02d}_{re.sub(r'[^A-Za-z0-9_.-]+', '_', base)[:80]}"
+
+                                  nested_label = (
+                                      f"nested_{nested_count:02d}_"
+                                      f"{re.sub(r'[^A-Za-z0-9_.-]+', '_', basename)[:80]}"
+                                  )
                                   scan_archive(nested_tmp, nested_label, depth + 1)
                               except Exception as exc:
-                                  errors.append(f"Nested archive {label}:{rel}: {type(exc).__name__}: {exc}")
+                                  errors.append(
+                                      f"Nested archive {label}:{rel}: {type(exc).__name__}: {exc}"
+                                  )
                               finally:
                                   if nested_tmp is not None:
                                       nested_tmp.unlink(missing_ok=True)
                           else:
-                              skipped.append({"archive": label, "path": rel, "reason": "nested-archive-over-limit", "bytes": member.size})
+                              skipped.append({
+                                  "archive": label,
+                                  "path": rel,
+                                  "reason": "nested-archive-over-limit",
+                                  "bytes": member.size,
+                              })
+                      elif is_nested_archive and (
+                          depth >= MAX_DEPTH or nested_count >= MAX_NESTED_COUNT
+                      ):
+                          skipped.append({
+                              "archive": label,
+                              "path": rel,
+                              "reason": "nested-archive-count-or-depth-limit",
+                              "bytes": member.size,
+                          })
 
                       if not is_text:
                           continue
                       if member.size > MAX_TEXT_FILE:
                           if path_relevant:
-                              skipped.append({"archive": label, "path": rel, "reason": "text-file-over-limit", "bytes": member.size})
+                              skipped.append({
+                                  "archive": label,
+                                  "path": rel,
+                                  "reason": "text-file-over-limit",
+                                  "bytes": member.size,
+                              })
                           continue
 
                       try:
-                          stream = tf.extractfile(member)
+                          stream = tar.extractfile(member)
                           if stream is None:
                               continue
                           data = stream.read(MAX_TEXT_FILE + 1)
                           if len(data) > MAX_TEXT_FILE:
-                              skipped.append({"archive": label, "path": rel, "reason": "read-over-limit", "bytes": member.size})
+                              skipped.append({
+                                  "archive": label,
+                                  "path": rel,
+                                  "reason": "read-over-limit",
+                                  "bytes": member.size,
+                              })
                               continue
                           text = data.decode("utf-8", errors="replace")
                       except Exception as exc:
@@ -223,48 +301,71 @@ jobs:
                           continue
 
                       kernel_root_makefile = (
-                          base == "makefile"
+                          basename == "makefile"
                           and re.search(r"(?m)^\s*VERSION\s*=\s*4\s*$", text)
                           and re.search(r"(?m)^\s*PATCHLEVEL\s*=\s*1\s*$", text)
                           and re.search(r"(?m)^\s*SUBLEVEL\s*=\s*51\s*$", text)
                       )
-                      reason_parts = []
+
+                      reasons = []
                       if path_relevant:
-                          reason_parts.append("path-match")
+                          reasons.append("path-match")
                       if kernel_root_makefile:
-                          reason_parts.append("linux-4.1.51-root-Makefile")
+                          reasons.append("linux-4.1.51-root-Makefile")
                           root_makefiles.append(label + ":" + rel)
-                      matches = list(hit_re.finditer(text))
-                      if matches:
-                          reason_parts.append("LED-GPIO-board-symbol-match")
+
+                      if hit_re.search(text):
+                          reasons.append("LED-GPIO-board-symbol-match")
                           lines = text.splitlines()
                           line_hits = []
                           for index, line in enumerate(lines):
                               if hit_re.search(line):
-                                  start = max(0, index - 2)
-                                  end = min(len(lines), index + 3)
-                                  line_hits.append((index + 1, "\n".join(f"{n+1}: {lines[n]}" for n in range(start, end))))
+                                  first = max(0, index - 2)
+                                  last = min(len(lines), index + 3)
+                                  context = "\n".join(
+                                      f"{line_number + 1}: {lines[line_number]}"
+                                      for line_number in range(first, last)
+                                  )
+                                  line_hits.append((index + 1, context))
+
                           if line_hits:
                               hit_blocks.append(
-                                  f"\n===== {label}:{rel} =====\n" +
-                                  "\n\n".join(f"MATCH LINE {n}\n{block}" for n, block in line_hits[:120])
+                                  f"\n===== {label}:{rel} =====\n"
+                                  + "\n\n".join(
+                                      f"MATCH LINE {line_number}\n{context}"
+                                      for line_number, context in line_hits[:120]
+                                  )
                               )
-                      if reason_parts:
-                          save_source(label, parts, data, ",".join(reason_parts))
+
+                      if reasons:
+                          save_source(label, parts, data, ",".join(reasons))
 
           scan_archive(archive, "outer", 0)
 
-          # Reports make absence of ERO1-specific definitions explicit rather than inferred.
           (out / "MATCHED-FILES.txt").write_text(
-              "\n".join(f"{x['archive']}:{x['path']} | {x['bytes']} bytes | {x['reason']}" for x in saved) + "\n",
+              "\n".join(
+                  f"{item['archive']}:{item['path']} | {item['bytes']} bytes | {item['reason']}"
+                  for item in saved
+              ) + "\n",
               encoding="utf-8",
           )
           (out / "SKIPPED-FILES.txt").write_text(
-              "\n".join(json.dumps(x, ensure_ascii=False, sort_keys=True) for x in skipped) + "\n",
+              "\n".join(
+                  json.dumps(item, ensure_ascii=False, sort_keys=True) for item in skipped
+              ) + "\n",
+              encoding="utf-8",
+          )
+          (out / "ARCHIVE-INVENTORY.txt").write_text(
+              "\n".join(
+                  f"{item['archive']} | {item['type']} | {item['bytes']} | {item['path']}"
+                  for item in member_inventory
+              ) + "\n",
               encoding="utf-8",
           )
           (out / "SOURCE-HITS.txt").write_text(
-              "\n".join(hit_blocks) if hit_blocks else "No matching LED/GPIO/BoardParams/kernel symbols found in scanned text files.\n",
+              "\n".join(hit_blocks)
+              if hit_blocks
+              else "No matching LED/GPIO/BoardParams/kernel symbols found in scanned text files.\n",
               encoding="utf-8",
           )
 
@@ -283,32 +384,65 @@ jobs:
               "saved_files": saved,
               "skipped_files": skipped,
               "errors": errors,
-              "note": "Focused read-only source intake. No router access, firmware flashing, or source modification. The original release archive is not duplicated as an Actions artifact."
+              "note": (
+                  "Read-only focused source intake. No router access, firmware flashing, "
+                  "or source modification. Original release archive is not duplicated."
+              ),
           }
-          (out / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+          (out / "manifest.json").write_text(
+              json.dumps(manifest, indent=2, ensure_ascii=False) + "\n",
+              encoding="utf-8",
+          )
+
+          selected_count = len(saved)
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"selected_files={selected_count}\n")
+              output.write(f"scanned_members={member_count}\n")
+              output.write(f"nested_archives={nested_count}\n")
 
           print(f"Scanned archive members: {member_count}")
           print(f"Scanned nested archives: {nested_count}")
-          print(f"Selected files: {len(saved)} ({selected_total} bytes)")
+          print(f"Selected files: {selected_count} ({selected_total} bytes)")
+          print(f"Skipped entries: {len(skipped)}")
           print(f"Read/scan errors: {len(errors)}")
-          if errors:
-              for error in errors[:30]:
-                  print("WARNING:", error)
+          for error in errors[:30]:
+              print("WARNING:", error)
           PY
 
           {
             echo "## Source index"
             echo "- Members scanned: see artifact manifest"
-            echo "- Selected text/source files: $(wc -l < intake_bundle/MATCHED-FILES.txt | tr -d '[:space:]')"
+            echo "- Selected source/text files: $(wc -l < intake_bundle/MATCHED-FILES.txt | tr -d '[:space:]')"
+            echo "- Nested archives scanned: see artifact manifest"
             echo "- Downloaded source SHA-256: $SOURCE_SHA256"
-            echo "- Artifact contents: focused BoardParams, LED/GPIO symbol matches, DTS and kernel build metadata where found"
+            echo "- Artifact includes the archive inventory and selected source files."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload focused source audit bundle
+        if: always() && steps.verify.outcome == 'success' && steps.index.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: ero1-led-source-intake
           path: intake_bundle/
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 7
           compression-level: 2
+
+      - name: Fail if the scanner selected no source files
+        if: steps.index.outputs.selected_files == '0'
+        run: |
+          echo "ERROR: zero source files were selected. Review ARCHIVE-INVENTORY.txt and SKIPPED-FILES.txt in the uploaded artifact." >&2
+          exit 1
+
+      - name: Report scan errors
+        if: steps.index.outcome == 'success'
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          manifest = json.loads(Path("intake_bundle/manifest.json").read_text(encoding="utf-8"))
+          if manifest.get("errors"):
+              print(f"WARNING: {len(manifest['errors'])} source scan errors were recorded.")
+          else:
+              print("No source read/scan errors recorded.")
+          PY
