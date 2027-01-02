@@ -32,3 +32,281 @@ jobs:
 
           actual_size="$(wc -c < "$archive" | tr -d '[:space:]')"
           if [ "$actual_size" != "$EXPECTED_SIZE" ]; then
+            echo "ERROR: size mismatch: expected $EXPECTED_SIZE, got $actual_size" >&2
+            exit 1
+          fi
+
+          actual_sha256="$(sha256sum "$archive" | awk '{print $1}')"
+          if [ "$actual_sha256" != "$EXPECTED_SHA256" ]; then
+            echo "ERROR: SHA-256 mismatch: expected $EXPECTED_SHA256, got $actual_sha256" >&2
+            exit 1
+          fi
+
+          echo "SOURCE_ARCHIVE=$archive" >> "$GITHUB_ENV"
+          echo "SOURCE_SHA256=$actual_sha256" >> "$GITHUB_ENV"
+          echo "SOURCE_SIZE=$actual_size" >> "$GITHUB_ENV"
+          {
+            echo "## ERO1 source asset verification"
+            echo "- Asset: VAP464n-00.08.25.tar.bz2"
+            echo "- Release: ddd"
+            echo "- Size: $actual_size bytes"
+            echo "- SHA-256: $actual_sha256"
+            echo "- Result: PASS"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Index source and collect LED, GPIO, board and kernel build files
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          import tarfile
+          import tempfile
+          from pathlib import Path, PurePosixPath
+
+          archive = Path(os.environ["SOURCE_ARCHIVE"])
+          out = Path("intake_bundle")
+          out.mkdir(parents=True, exist_ok=True)
+          source_out = out / "source"
+          source_out.mkdir(exist_ok=True)
+
+          # Only relevant text sources/build metadata are copied into the artifact.
+          # The original 424 MB release asset is verified but is not duplicated.
+          MAX_TEXT_FILE = 32 * 1024 * 1024
+          MAX_NESTED_ARCHIVE = 420 * 1024 * 1024
+          MAX_SELECTED_TOTAL = 180 * 1024 * 1024
+          MAX_NESTED_COUNT = 8
+          MAX_DEPTH = 3
+
+          text_suffixes = {
+              ".c", ".h", ".hpp", ".hh", ".cc", ".cpp", ".s",
+              ".inc", ".dts", ".dtsi", ".cfg", ".conf", ".config",
+              ".txt", ".md", ".mak", ".mk", ".sh", ".py", ".pl",
+              ".ld", ".lds", ".def", ".in", ".json", ".yaml", ".yml",
+              ".xml", ".rc", ".bat", ".cmd", ".patch", ".diff"
+          }
+          special_text_names = {
+              "makefile", "kconfig", ".config", "modules.symvers", "system.map",
+              "version.h", "autoconf.h", "utsrelease.h", "config.in"
+          }
+          hit_re = re.compile(
+              r"BpGetWirelessSesLedGpio|BpGetWanDataLedGpio|BpGetWanErrorLedGpio|"
+              r"kerSysLedCtrl|boardLedCtrl|BOARD_IOCTL_LED_CTRL|board_ioctl|"
+              r"947189_ero1|brcm,bcm947189|CONFIG_GPIOLIB|CONFIG_NEW_LEDS|"
+              r"LEDS_GPIO|gpio-leds|BpGet.{0,80}LedGpio|kerSys.{0,80}Led|"
+              r"gpio.{0,80}led|led.{0,80}gpio",
+              re.IGNORECASE,
+          )
+          archive_suffixes = (".tar", ".tar.gz", ".tar.bz2", ".tar.xz", ".tgz", ".tbz2", ".txz")
+          nested_count = 0
+          selected_total = 0
+          member_count = 0
+          saved = []
+          skipped = []
+          errors = []
+          hit_blocks = []
+          scanned_archives = []
+          root_makefiles = []
+
+          def safe_parts(member_name):
+              p = PurePosixPath(member_name)
+              if p.is_absolute() or ".." in p.parts:
+                  return None
+              parts = tuple(x for x in p.parts if x not in ("", "."))
+              return parts or None
+
+          def interesting_path(lower_path, basename):
+              if any(token in lower_path for token in ("boardparm", "947189", "ero1", "/dts/", "/dts-")):
+                  return True
+              if basename in {".config", "modules.symvers", "system.map", "version.h", "autoconf.h", "utsrelease.h"}:
+                  return True
+              if "/include/generated/" in lower_path or "/include/config/" in lower_path:
+                  return True
+              if basename.endswith((".dts", ".dtsi")):
+                  return True
+              if "led" in basename or "gpio" in basename:
+                  return True
+              return False
+
+          def save_source(label, rel_parts, data, reason):
+              global selected_total
+              if selected_total + len(data) > MAX_SELECTED_TOTAL:
+                  skipped.append({"archive": label, "path": "/".join(rel_parts), "reason": "selected-size-limit", "bytes": len(data)})
+                  return
+              target = source_out / label
+              for part in rel_parts:
+                  target = target / part
+              target.parent.mkdir(parents=True, exist_ok=True)
+              target.write_bytes(data)
+              selected_total += len(data)
+              saved.append({"archive": label, "path": "/".join(rel_parts), "bytes": len(data), "reason": reason})
+
+          def scan_archive(path, label, depth=0):
+              global nested_count, member_count
+              scanned_archives.append({"label": label, "path": path.name, "depth": depth, "bytes": path.stat().st_size})
+              try:
+                  tf = tarfile.open(path, mode="r:*")
+              except Exception as exc:
+                  errors.append(f"Cannot open {label}: {type(exc).__name__}: {exc}")
+                  return
+
+              with tf:
+                  for member in tf:
+                      member_count += 1
+                      if not member.isfile():
+                          continue
+                      parts = safe_parts(member.name)
+                      if not parts:
+                          skipped.append({"archive": label, "path": member.name, "reason": "unsafe-path", "bytes": member.size})
+                          continue
+
+                      rel = "/".join(parts)
+                      lower = (label + "/" + rel).lower()
+                      base = parts[-1].lower()
+                      suffix = Path(base).suffix
+                      is_text = suffix in text_suffixes or base in special_text_names
+                      path_relevant = interesting_path(lower, base)
+
+                      # Inspect nested Linux/kernel/source tarballs instead of copying them wholesale.
+                      is_nested_archive = base.endswith(archive_suffixes) and any(
+                          token in lower for token in ("linux", "kernel", "src-linux", "source")
+                      )
+                      if is_nested_archive and depth < MAX_DEPTH and nested_count < MAX_NESTED_COUNT:
+                          if member.size <= MAX_NESTED_ARCHIVE:
+                              nested_count += 1
+                              nested_tmp = None
+                              try:
+                                  stream = tf.extractfile(member)
+                                  if stream is None:
+                                      raise RuntimeError("tar member has no data stream")
+                                  with tempfile.NamedTemporaryFile(prefix="ero1-nested-", suffix=".tar", delete=False) as tmp:
+                                      nested_tmp = Path(tmp.name)
+                                      remaining = member.size
+                                      while remaining:
+                                          chunk = stream.read(min(1024 * 1024, remaining))
+                                          if not chunk:
+                                              raise EOFError("short read while copying nested archive")
+                                          tmp.write(chunk)
+                                          remaining -= len(chunk)
+                                  nested_label = f"nested_{nested_count:02d}_{re.sub(r'[^A-Za-z0-9_.-]+', '_', base)[:80]}"
+                                  scan_archive(nested_tmp, nested_label, depth + 1)
+                              except Exception as exc:
+                                  errors.append(f"Nested archive {label}:{rel}: {type(exc).__name__}: {exc}")
+                              finally:
+                                  if nested_tmp is not None:
+                                      nested_tmp.unlink(missing_ok=True)
+                          else:
+                              skipped.append({"archive": label, "path": rel, "reason": "nested-archive-over-limit", "bytes": member.size})
+
+                      if not is_text:
+                          continue
+                      if member.size > MAX_TEXT_FILE:
+                          if path_relevant:
+                              skipped.append({"archive": label, "path": rel, "reason": "text-file-over-limit", "bytes": member.size})
+                          continue
+
+                      try:
+                          stream = tf.extractfile(member)
+                          if stream is None:
+                              continue
+                          data = stream.read(MAX_TEXT_FILE + 1)
+                          if len(data) > MAX_TEXT_FILE:
+                              skipped.append({"archive": label, "path": rel, "reason": "read-over-limit", "bytes": member.size})
+                              continue
+                          text = data.decode("utf-8", errors="replace")
+                      except Exception as exc:
+                          errors.append(f"Read {label}:{rel}: {type(exc).__name__}: {exc}")
+                          continue
+
+                      kernel_root_makefile = (
+                          base == "makefile"
+                          and re.search(r"(?m)^\s*VERSION\s*=\s*4\s*$", text)
+                          and re.search(r"(?m)^\s*PATCHLEVEL\s*=\s*1\s*$", text)
+                          and re.search(r"(?m)^\s*SUBLEVEL\s*=\s*51\s*$", text)
+                      )
+                      reason_parts = []
+                      if path_relevant:
+                          reason_parts.append("path-match")
+                      if kernel_root_makefile:
+                          reason_parts.append("linux-4.1.51-root-Makefile")
+                          root_makefiles.append(label + ":" + rel)
+                      matches = list(hit_re.finditer(text))
+                      if matches:
+                          reason_parts.append("LED-GPIO-board-symbol-match")
+                          lines = text.splitlines()
+                          line_hits = []
+                          for index, line in enumerate(lines):
+                              if hit_re.search(line):
+                                  start = max(0, index - 2)
+                                  end = min(len(lines), index + 3)
+                                  line_hits.append((index + 1, "\n".join(f"{n+1}: {lines[n]}" for n in range(start, end))))
+                          if line_hits:
+                              hit_blocks.append(
+                                  f"\n===== {label}:{rel} =====\n" +
+                                  "\n\n".join(f"MATCH LINE {n}\n{block}" for n, block in line_hits[:120])
+                              )
+                      if reason_parts:
+                          save_source(label, parts, data, ",".join(reason_parts))
+
+          scan_archive(archive, "outer", 0)
+
+          # Reports make absence of ERO1-specific definitions explicit rather than inferred.
+          (out / "MATCHED-FILES.txt").write_text(
+              "\n".join(f"{x['archive']}:{x['path']} | {x['bytes']} bytes | {x['reason']}" for x in saved) + "\n",
+              encoding="utf-8",
+          )
+          (out / "SKIPPED-FILES.txt").write_text(
+              "\n".join(json.dumps(x, ensure_ascii=False, sort_keys=True) for x in skipped) + "\n",
+              encoding="utf-8",
+          )
+          (out / "SOURCE-HITS.txt").write_text(
+              "\n".join(hit_blocks) if hit_blocks else "No matching LED/GPIO/BoardParams/kernel symbols found in scanned text files.\n",
+              encoding="utf-8",
+          )
+
+          manifest = {
+              "asset": "VAP464n-00.08.25.tar.bz2",
+              "release_tag": "ddd",
+              "download_url": "https://github.com/eyad1407d/ERO1-FIX8-INPUTS/releases/download/ddd/VAP464n-00.08.25.tar.bz2",
+              "sha256": os.environ.get("SOURCE_SHA256"),
+              "size_bytes": int(os.environ.get("SOURCE_SIZE", "0")),
+              "archive_members_scanned": member_count,
+              "archives_scanned": scanned_archives,
+              "nested_archives_scanned": nested_count,
+              "selected_files": len(saved),
+              "selected_bytes": selected_total,
+              "kernel_4_1_51_root_makefiles": root_makefiles,
+              "saved_files": saved,
+              "skipped_files": skipped,
+              "errors": errors,
+              "note": "Focused read-only source intake. No router access, firmware flashing, or source modification. The original release archive is not duplicated as an Actions artifact."
+          }
+          (out / "manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+          print(f"Scanned archive members: {member_count}")
+          print(f"Scanned nested archives: {nested_count}")
+          print(f"Selected files: {len(saved)} ({selected_total} bytes)")
+          print(f"Read/scan errors: {len(errors)}")
+          if errors:
+              for error in errors[:30]:
+                  print("WARNING:", error)
+          PY
+
+          {
+            echo "## Source index"
+            echo "- Members scanned: see artifact manifest"
+            echo "- Selected text/source files: $(wc -l < intake_bundle/MATCHED-FILES.txt | tr -d '[:space:]')"
+            echo "- Downloaded source SHA-256: $SOURCE_SHA256"
+            echo "- Artifact contents: focused BoardParams, LED/GPIO symbol matches, DTS and kernel build metadata where found"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload focused source audit bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: ero1-led-source-intake
+          path: intake_bundle/
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 2
