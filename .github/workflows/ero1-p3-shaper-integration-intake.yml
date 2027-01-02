@@ -1,0 +1,396 @@
+name: ERO1 P3 Shaper Integration Intake
+
+on:
+  workflow_dispatch:
+    inputs:
+      master_asset_url:
+        description: Exact P3 MASTER release asset URL
+        required: true
+        default: https://github.com/eyad1407d/ERO1-FIX8-INPUTS/releases/download/ddd/BE.MESH.ERO1.P3.20270101.R1.MASTER.zip
+        type: string
+      shaper_handoff_asset_url:
+        description: Shaper v0.2.0 handoff ZIP release asset URL
+        required: true
+        default: https://github.com/eyad1407d/ERO1-FIX8-INPUTS/releases/download/ddd/BE-MESH-ERO1-SPEED-LIMIT-INTEGRATION-HANDOFF-v0.2.0-2027-01-01.zip
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ero1-p3-shaper-integration-intake
+  cancel-in-progress: false
+
+jobs:
+  intake-and-preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Download exact P3 MASTER and Shaper handoff assets
+        id: download
+        shell: bash
+        env:
+          MASTER_URL: ${{ inputs.master_asset_url }}
+          HANDOFF_URL: ${{ inputs.shaper_handoff_asset_url }}
+          MASTER_EXPECTED_SIZE: "41711279"
+          MASTER_EXPECTED_SHA256: "164e35d0ded36efd1b68dfd4116e3bc898e698637c7daf2daeb7a8772314fd23"
+          HANDOFF_EXPECTED_SIZE: "103723"
+          HANDOFF_EXPECTED_SHA256: "ecca9dc8554323a0905d2f55e2c8a1f8af1d444371f4b99502901080792c6b83"
+        run: |
+          set -euo pipefail
+          mkdir -p intake/originals intake/audit intake/tests intake/shaper_source
+
+          master="intake/originals/BE.MESH.ERO1.P3.20270101.R1.MASTER.zip"
+          handoff="intake/originals/BE-MESH-ERO1-SPEED-LIMIT-INTEGRATION-HANDOFF-v0.2.0-2027-01-01.zip"
+
+          curl --fail --location --retry 5 --retry-all-errors --retry-delay 3 \
+            --connect-timeout 30 --max-time 1800 "$MASTER_URL" -o "$master"
+          curl --fail --location --retry 5 --retry-all-errors --retry-delay 3 \
+            --connect-timeout 30 --max-time 900 "$HANDOFF_URL" -o "$handoff"
+
+          verify_asset() {
+            local file="$1" expected_size="$2" expected_hash="$3" label="$4"
+            local actual_size actual_hash
+            actual_size="$(wc -c < "$file" | tr -d '[:space:]')"
+            actual_hash="$(sha256sum "$file" | awk '{print $1}')"
+            [[ "$actual_size" == "$expected_size" ]] || {
+              echo "ERROR: $label size mismatch: expected $expected_size, got $actual_size" >&2
+              exit 1
+            }
+            [[ "$actual_hash" == "$expected_hash" ]] || {
+              echo "ERROR: $label SHA-256 mismatch: expected $expected_hash, got $actual_hash" >&2
+              exit 1
+            }
+            printf '%s\t%s\t%s\n' "$label" "$actual_size" "$actual_hash" >> intake/audit/ASSET-VERIFICATION.tsv
+          }
+
+          printf 'asset\tsize_bytes\tsha256\n' > intake/audit/ASSET-VERIFICATION.tsv
+          verify_asset "$master" "$MASTER_EXPECTED_SIZE" "$MASTER_EXPECTED_SHA256" "P3-MASTER"
+          verify_asset "$handoff" "$HANDOFF_EXPECTED_SIZE" "$HANDOFF_EXPECTED_SHA256" "SHAPER-HANDOFF"
+
+          {
+            echo "MASTER_ARCHIVE=$master" >> "$GITHUB_ENV"
+            echo "SHAPER_HANDOFF=$handoff" >> "$GITHUB_ENV"
+            echo "MASTER_SHA256=$MASTER_EXPECTED_SHA256" >> "$GITHUB_ENV"
+            echo "HANDOFF_SHA256=$HANDOFF_EXPECTED_SHA256" >> "$GITHUB_ENV"
+          }
+
+          {
+            echo "## Asset verification"
+            echo "- P3 MASTER: PASS — $MASTER_EXPECTED_SIZE bytes"
+            echo "- P3 MASTER SHA-256: \\`$MASTER_EXPECTED_SHA256\\`"
+            echo "- Shaper handoff: PASS — $HANDOFF_EXPECTED_SIZE bytes"
+            echo "- Shaper handoff SHA-256: \\`$HANDOFF_EXPECTED_SHA256\\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Safely unpack Shaper handoff and verify embedded source archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          import re
+          import stat
+          import zipfile
+          from pathlib import Path, PurePosixPath
+
+          handoff = Path(os.environ["SHAPER_HANDOFF"])
+          out = Path("intake/shaper_source")
+          out.mkdir(parents=True, exist_ok=True)
+          Path("intake/audit").mkdir(parents=True, exist_ok=True)
+
+          def safe_name(name):
+              name = name.replace("\\", "/")
+              p = PurePosixPath(name)
+              if p.is_absolute():
+                  return None
+              parts = tuple(x for x in p.parts if x not in ("", "/", "."))
+              if not parts or ".." in parts or any("\\x00" in x for x in parts):
+                  return None
+              return parts
+
+          def extract_safe(zf, dest, selected_prefix=None):
+              total = 0
+              for info in zf.infolist():
+                  parts = safe_name(info.filename)
+                  if parts is None:
+                      raise SystemExit(f"Unsafe ZIP path rejected: {info.filename!r}")
+                  mode = (info.external_attr >> 16) & 0xFFFF
+                  if stat.S_ISLNK(mode):
+                      raise SystemExit(f"Symlink ZIP entry rejected: {info.filename}")
+                  if info.is_dir():
+                      continue
+                  if info.file_size > 64 * 1024 * 1024:
+                      raise SystemExit(f"Oversized ZIP member rejected: {info.filename}")
+                  total += info.file_size
+                  if total > 300 * 1024 * 1024:
+                      raise SystemExit("ZIP expanded-size limit exceeded")
+                  target = dest.joinpath(*parts)
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  with zf.open(info, "r") as src, target.open("wb") as dst:
+                      while True:
+                          block = src.read(1024 * 1024)
+                          if not block:
+                              break
+                          dst.write(block)
+              return total
+
+          with zipfile.ZipFile(handoff) as zf:
+              outer_bytes = extract_safe(zf, out)
+
+          sha_file = out / "ero1_speed_handoff/SHA256SUMS"
+          if not sha_file.is_file():
+              raise SystemExit("Shaper handoff is missing SHA256SUMS")
+          expected = {}
+          for line in sha_file.read_text(encoding="utf-8").splitlines():
+              line = line.strip()
+              if not line:
+                  continue
+              digest, rel = line.split(None, 1)
+              expected[rel.strip()] = digest.lower()
+
+          shaper_root = out / "ero1_speed_handoff/source"
+          patch = shaper_root / "BE-MESH-ERO1-SHAPER-INDEPENDENT-PATCH-v0.2.0-2027-01-01.zip"
+          hotfix = shaper_root / "BE-MESH-ERO1-SHAPER-HOTFIX-v0.2.0-2027-01-01.zip"
+          validation = out / "ero1_speed_handoff/validation/BE-MESH-ERO1-IFB-QDISC-SMOKE-v1.0.1-2027-01-01.zip"
+
+          checks = [
+              (patch, expected.get("source/BE-MESH-ERO1-SHAPER-INDEPENDENT-PATCH-v0.2.0-2027-01-01.zip")),
+              (hotfix, expected.get("source/BE-MESH-ERO1-SHAPER-HOTFIX-v0.2.0-2027-01-01.zip")),
+              (validation, expected.get("validation/BE-MESH-ERO1-IFB-QDISC-SMOKE-v1.0.1-2027-01-01.zip")),
+          ]
+          for path, digest in checks:
+              if not path.is_file() or not digest:
+                  raise SystemExit(f"Required Shaper source archive or hash missing: {path}")
+              actual = hashlib.sha256(path.read_bytes()).hexdigest()
+              if actual != digest:
+                  raise SystemExit(f"Shaper archive hash mismatch: {path.name}")
+
+          patch_dir = out / "patch_extracted"
+          hotfix_dir = out / "hotfix_extracted"
+          with zipfile.ZipFile(patch) as zf:
+              extract_safe(zf, patch_dir)
+          with zipfile.ZipFile(hotfix) as zf:
+              extract_safe(zf, hotfix_dir)
+
+          core = patch_dir / "ERO1-SHAPER-DEV/package/ero1-shaper/files/usr/libexec/ero1-shaper"
+          if not core.is_file():
+              raise SystemExit("Shaper v0.2.0 core executable missing")
+          core_sha = hashlib.sha256(core.read_bytes()).hexdigest()
+          if core_sha != "0e292769d3c6d2bce8867b0d9e6a9b9860a30a55f13a93f59c7a93be0af2ce0d":
+              raise SystemExit("Shaper v0.2.0 core SHA-256 mismatch")
+
+          report = {
+              "handoff_sha256": hashlib.sha256(handoff.read_bytes()).hexdigest(),
+              "outer_expanded_bytes": outer_bytes,
+              "patch_sha256": hashlib.sha256(patch.read_bytes()).hexdigest(),
+              "hotfix_sha256": hashlib.sha256(hotfix.read_bytes()).hexdigest(),
+              "core_sha256": core_sha,
+              "patch_source_root": "ERO1-SHAPER-DEV",
+              "integration_files": [
+                  "package/ero1-shaper/Makefile",
+                  "package/ero1-shaper/files/usr/libexec/ero1-shaper",
+                  "package/ero1-shaper/files/usr/libexec/ero1-shaper-trigger",
+                  "package/ero1-shaper/files/etc/init.d/ero1-shaper",
+                  "package/ero1-shaper/files/etc/ero1/limits",
+              ],
+              "watcher_activation": "DEFERRED_PENDING_MASTER_INTEGRATION_AND_OWNER_LIVE_VALIDATION",
+              "led_control": "NO_UNVERIFIED_IOCTL_OR_GPIO_ACTIONS",
+          }
+          Path("intake/audit/SHAPER-VERIFICATION.json").write_text(
+              json.dumps(report, indent=2) + "\n", encoding="utf-8"
+          )
+          print(json.dumps(report, indent=2))
+          PY
+
+      - name: Run Shaper v0.2.0 source and mock regression suite
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq busybox
+          patch_root="intake/shaper_source/patch_extracted/ERO1-SHAPER-DEV"
+          test_log="$GITHUB_WORKSPACE/intake/tests/SHAPER-TEST-LOG.txt"
+          mkdir -p "$(dirname "$test_log")"
+          set +e
+          (
+            cd "$patch_root"
+            bash tests/run-all.sh
+          ) 2>&1 | tee "$test_log"
+          status=${PIPESTATUS[0]}
+          set -e
+          if [[ "$status" -ne 0 ]]; then
+            echo "Shaper source regression suite failed (exit=$status)" >&2
+            exit "$status"
+          fi
+          grep -q '^TOTAL_PASS=24 TOTAL_FAIL=0$' "$test_log"
+          grep -q '^ROUTER_PROBE_STATIC_SAFETY=PASS$' "$test_log"
+          echo "- Shaper v0.2.0 source/mock suite: PASS (24/24)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Inspect P3 master archive without modifying it
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          import re
+          import stat
+          import zipfile
+          from pathlib import Path, PurePosixPath
+
+          archive = Path(os.environ["MASTER_ARCHIVE"])
+          audit = Path("intake/audit")
+          selected = Path("intake/master_source_audit")
+          audit.mkdir(parents=True, exist_ok=True)
+          selected.mkdir(parents=True, exist_ok=True)
+
+          path_tokens = (
+              "boardparm", "boardparms", "board_ioctl", "boardioctl", "bcm_led",
+              "led.c", "led.h", "gpio", "947189", "ero1", "initramfs", ".cpio",
+              "kernel", "manifest", "build.py", "build.ps1", "package/", "rootfs/",
+              "lease.sh", "be-mesh-api", "be-mesh-status", "index.html",
+          )
+          text_suffixes = {
+              ".c", ".h", ".hpp", ".cc", ".cpp", ".s", ".sh", ".py", ".ps1",
+              ".psm1", ".json", ".txt", ".md", ".yml", ".yaml", ".mk", ".mak",
+              ".config", ".cfg", ".conf", ".dts", ".dtsi", ".in", ".patch", ".diff",
+              ".html", ".js", ".css", ".xml", ".toml",
+          }
+          special = {"makefile", ".config", "modules.symvers", "manifest.json", "sha256sums"}
+          led_re = re.compile(
+              r"BOARD_IOCTL_LED_CTRL|BOARD_IOCTL_PARMS|BOARD_LED_NAME|kerSysLedCtrl|"
+              r"boardLedCtrl|board_ioctl|BpGetWirelessSesLedGpio|BpGetWanDataLedGpio|"
+              r"BpGetWanErrorLedGpio|947189_ero1|brcm,bcm947189|LED.*GPIO|GPIO.*LED",
+              re.IGNORECASE,
+          )
+          shaper_re = re.compile(
+              r"ero1-shaper|shaper-trigger|limits|تحديد السرعة|speed.limit|tc-tiny",
+              re.IGNORECASE,
+          )
+
+          entries = []
+          led_hits = []
+          shaper_hits = []
+          selected_total = 0
+          unsafe = []
+          large_relevant = []
+          binary_candidates = []
+          with zipfile.ZipFile(archive) as zf:
+              infos = zf.infolist()
+              for info in infos:
+                  name = info.filename
+                  normalized = name.replace("\\", "/")
+                  pp = PurePosixPath(normalized)
+                  if pp.is_absolute():
+                      unsafe.append(name)
+                      continue
+                  parts = tuple(x for x in pp.parts if x not in ("", "/", "."))
+                  mode = (info.external_attr >> 16) & 0xFFFF
+                  if not parts or ".." in parts or stat.S_ISLNK(mode):
+                      unsafe.append(name)
+                      continue
+                  low = "/".join(parts).lower()
+                  base = parts[-1].lower()
+                  entries.append({
+                      "path": "/".join(parts),
+                      "size": info.file_size,
+                      "compressed": info.compress_size,
+                      "is_dir": info.is_dir(),
+                  })
+                  if info.is_dir():
+                      continue
+                  if any(t in low for t in ("kernel", "initramfs", "dtb", "handoff")) and info.file_size >= 256 * 1024:
+                      binary_candidates.append({"path":"/".join(parts),"size":info.file_size})
+                  is_text = Path(base).suffix.lower() in text_suffixes or base in special
+                  relevant = any(token in low for token in path_tokens)
+                  if not relevant:
+                      continue
+                  if info.file_size > 16 * 1024 * 1024:
+                      large_relevant.append({"path":"/".join(parts),"size":info.file_size})
+                      continue
+                  if is_text:
+                      raw = zf.read(info)
+                      text = raw.decode("utf-8", errors="replace")
+                      if led_re.search(text):
+                          for number, line in enumerate(text.splitlines(), 1):
+                              if led_re.search(line):
+                                  led_hits.append(f"{ '/'.join(parts) }:{number}: {line[:500]}")
+                      if shaper_re.search(text):
+                          for number, line in enumerate(text.splitlines(), 1):
+                              if shaper_re.search(line):
+                                  shaper_hits.append(f"{ '/'.join(parts) }:{number}: {line[:500]}")
+                      if selected_total + len(raw) <= 100 * 1024 * 1024:
+                          dest = selected.joinpath(*parts)
+                          dest.parent.mkdir(parents=True, exist_ok=True)
+                          dest.write_bytes(raw)
+                          selected_total += len(raw)
+
+          entries.sort(key=lambda x:x["path"].lower())
+          (audit / "BASE-ARCHIVE-INVENTORY.json").write_text(
+              json.dumps(entries, indent=2) + "\n", encoding="utf-8"
+          )
+          (audit / "LED-SOURCE-HITS.txt").write_text(
+              "\n".join(led_hits) if led_hits else "No matching LED/BoardParams text hits in selected P3 files.\\n",
+              encoding="utf-8",
+          )
+          (audit / "SHAPER-INTEGRATION-HITS.txt").write_text(
+              "\n".join(shaper_hits) if shaper_hits else "No existing Shaper integration hits in selected P3 files.\\n",
+              encoding="utf-8",
+          )
+          (audit / "ARCHIVE-SAFETY.txt").write_text(
+              "Unsafe entries rejected: " + str(len(unsafe)) + "\n" +
+              "Selected source bytes: " + str(selected_total) + "\n" +
+              "Large relevant entries not extracted: " + json.dumps(large_relevant, ensure_ascii=False) + "\n",
+              encoding="utf-8",
+          )
+          summary = {
+              "archive": archive.name,
+              "size_bytes": archive.stat().st_size,
+              "sha256": hashlib.sha256(archive.read_bytes()).hexdigest(),
+              "zip_entries": len(entries),
+              "unsafe_entries": unsafe,
+              "selected_text_source_bytes": selected_total,
+              "led_hit_lines": len(led_hits),
+              "shaper_hit_lines": len(shaper_hits),
+              "large_kernel_or_boot_candidates": binary_candidates,
+              "large_relevant_files_not_extracted": large_relevant,
+              "base_archive_modified": False,
+              "integration_status": "PREFLIGHT_ONLY_PENDING_EXACT_P3_TREE_REVIEW",
+              "led_status": "AUDIT_ONLY_NO_IOCTL_OR_GPIO_COMMANDS",
+              "watcher_status": "NOT_ENABLED",
+          }
+          (audit / "P3-PREFLIGHT-MANIFEST.json").write_text(
+              json.dumps(summary, indent=2) + "\n", encoding="utf-8"
+          )
+          print(json.dumps(summary, indent=2))
+          if unsafe:
+              raise SystemExit("Unsafe paths/symlinks found in P3 ZIP; refusing integration")
+          PY
+
+      - name: Publish the intake workspace for exact merge review
+        uses: actions/upload-artifact@v4
+        with:
+          name: ero1-p3-shaper-integration-preflight
+          path: intake/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 1
+
+      - name: Summarize the preflight boundary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## ERO1 P3 preflight boundary"
+            echo "- Original P3 MASTER ZIP is preserved byte-for-byte."
+            echo "- Shaper v0.2.0 source/mock tests are executed in CI."
+            echo "- P3 archive files and LED/BoardParams references are indexed."
+            echo "- No firmware boot files are rewritten in this intake run."
+            echo "- No LED ioctl/GPIO command is emitted or executed."
+            echo "- No router access, flash write, NAND/MTD/UBI/CFE/NVRAM action occurs."
+            echo "- This artifact is the inspected source workbench for the selective merge/build stage."
+          } >> "$GITHUB_STEP_SUMMARY"
