@@ -1,0 +1,34 @@
+name: ERO1 LED Source Intake
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ero1-led-source-intake
+  cancel-in-progress: false
+
+jobs:
+  source-intake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Download and verify the exact release asset
+        shell: bash
+        env:
+          ASSET_URL: https://github.com/eyad1407d/ERO1-FIX8-INPUTS/releases/download/ddd/VAP464n-00.08.25.tar.bz2
+          EXPECTED_SHA256: d65a99547e885d7296e978967afa55a134bcd00535531bba65fd4fe12b698b78
+          EXPECTED_SIZE: "423916169"
+        run: |
+          set -euo pipefail
+          mkdir -p intake_bundle
+          archive="$RUNNER_TEMP/VAP464n-00.08.25.tar.bz2"
+
+          curl --fail --location --retry 5 --retry-all-errors --retry-delay 3 \
+            --connect-timeout 30 --max-time 3600 \
+            "$ASSET_URL" -o "$archive"
+
+          actual_size="$(wc -c < "$archive" | tr -d '[:space:]')"
+          if [ "$actual_size" != "$EXPECTED_SIZE" ]; then
