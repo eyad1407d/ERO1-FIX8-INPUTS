@@ -113,17 +113,19 @@ jobs:
           print(json.dumps(report, indent=2))
           PY
 
-      - name: Extract APK payloads with apk-tools in isolated Alpine container
+      - name: Extract APKv3 payloads with compatible apk-tools in isolated Alpine container
         shell: bash
         run: |
           set -euo pipefail
           docker run --rm --user 0:0 \
             -v "$GITHUB_WORKSPACE:/work" \
             -w /work \
-            alpine:3.22 sh -euxc '
+            alpine:3.23 sh -euxc '
               apk add --no-cache apk-tools binutils file
+              apk --version | tee /work/intake/audit/APK-TOOLS-VERSION.txt
+              grep -Eq "apk-tools 3\." /work/intake/audit/APK-TOOLS-VERSION.txt
               mkdir -p /work/intake/extracted-rootfs
-              apk extract --destination /work/intake/extracted-rootfs \
+              apk extract --allow-untrusted --destination /work/intake/extracted-rootfs \
                 /work/intake/apks/libmnl0-1.0.5-r2.apk \
                 /work/intake/apks/tc-tiny-7.3.0-r1.apk
               test -f /work/intake/extracted-rootfs/usr/libexec/tc-tiny
