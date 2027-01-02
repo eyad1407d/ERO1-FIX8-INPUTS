@@ -1,0 +1,213 @@
+name: ERO1 tc-tiny Verified RootFS Intake
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_url:
+        description: Exact GitHub raw URL for ERO1-TC-TINY-INPUTS.zip
+        required: true
+        default: https://raw.githubusercontent.com/eyad1407d/ERO1-FIX8-INPUTS/main/ERO1-TC-TINY-INPUTS.zip
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ero1-tc-tiny-verified-intake
+  cancel-in-progress: false
+
+jobs:
+  validate-and-extract:
+    name: Verify ARM APKs and create RootFS overlay artifact
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - name: Prepare intake directories
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p intake/input intake/apks intake/extracted-rootfs intake/rootfs-overlay/sbin intake/audit
+
+      - name: Download exact input archive from GitHub
+        shell: bash
+        env:
+          SOURCE_URL: ${{ inputs.source_url }}
+        run: |
+          set -euo pipefail
+          expected='https://raw.githubusercontent.com/eyad1407d/ERO1-FIX8-INPUTS/main/ERO1-TC-TINY-INPUTS.zip'
+          if [[ "$SOURCE_URL" != "$expected" ]]; then
+            echo "Refusing unexpected source URL. Expected the pinned public repository path." >&2
+            exit 2
+          fi
+          curl --fail --location --retry 5 --retry-all-errors --retry-delay 3 \
+            --connect-timeout 30 --max-time 300 \
+            "$SOURCE_URL" -o intake/input/ERO1-TC-TINY-INPUTS.zip
+          test -s intake/input/ERO1-TC-TINY-INPUTS.zip
+          size=$(stat -c '%s' intake/input/ERO1-TC-TINY-INPUTS.zip)
+          if (( size > 2097152 )); then
+            echo "Input ZIP is unexpectedly large: $size bytes" >&2
+            exit 1
+          fi
+          sha256sum intake/input/ERO1-TC-TINY-INPUTS.zip | tee intake/audit/INPUT-ZIP-SHA256.txt
+          stat -c 'INPUT_ZIP_SIZE_BYTES=%s' intake/input/ERO1-TC-TINY-INPUTS.zip | tee intake/audit/INPUT-ZIP-SIZE.txt
+
+      - name: Safely inspect ZIP and verify both official APK hashes
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import stat
+          import zipfile
+          from pathlib import Path, PurePosixPath
+
+          source = Path("intake/input/ERO1-TC-TINY-INPUTS.zip")
+          out = Path("intake/apks")
+          out.mkdir(parents=True, exist_ok=True)
+          expected = {
+              "tc-tiny-7.3.0-r1.apk": "d1b5e2d243971637bc06897e9247f55fa0305cb0f712639b8e323c23ac5a6698",
+              "libmnl0-1.0.5-r2.apk": "762274943a79aec351bb09f8157f545c435b74ddcdd6c44a6ec29e96e1a6fcf8",
+          }
+          max_member = 8 * 1024 * 1024
+          extracted = {}
+          with zipfile.ZipFile(source) as zf:
+              infos = [i for i in zf.infolist() if not i.is_dir()]
+              names = [i.filename for i in infos]
+              if len(infos) != 2 or set(names) != set(expected):
+                  raise SystemExit(f"Unexpected ZIP contents: {names!r}")
+              for info in infos:
+                  name = info.filename
+                  pp = PurePosixPath(name)
+                  mode = (info.external_attr >> 16) & 0xFFFF
+                  if pp.is_absolute() or ".." in pp.parts or len(pp.parts) != 1 or stat.S_ISLNK(mode):
+                      raise SystemExit(f"Unsafe ZIP entry: {name}")
+                  if info.flag_bits & 1:
+                      raise SystemExit(f"Encrypted ZIP entry rejected: {name}")
+                  if info.file_size <= 0 or info.file_size > max_member:
+                      raise SystemExit(f"Unexpected expanded size for {name}: {info.file_size}")
+                  if info.compress_size and info.file_size / info.compress_size > 200:
+                      raise SystemExit(f"Suspicious compression ratio for {name}")
+                  data = zf.read(info)
+                  digest = hashlib.sha256(data).hexdigest()
+                  if digest != expected[name]:
+                      raise SystemExit(f"SHA256 mismatch for {name}: {digest}")
+                  target = out / name
+                  target.write_bytes(data)
+                  extracted[name] = {
+                      "size_bytes": len(data),
+                      "sha256": digest,
+                  }
+          report = {
+              "source_archive": source.name,
+              "source_archive_size_bytes": source.stat().st_size,
+              "source_archive_sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
+              "target_arch": "arm_cortex-a9",
+              "packages": extracted,
+              "status": "APK_INPUTS_SHA256_VERIFIED",
+          }
+          Path("intake/audit/APK-VERIFICATION.json").write_text(
+              json.dumps(report, indent=2) + "\n", encoding="utf-8"
+          )
+          print(json.dumps(report, indent=2))
+          PY
+
+      - name: Extract APK payloads with apk-tools in isolated Alpine container
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm --user 0:0 \
+            -v "$GITHUB_WORKSPACE:/work" \
+            -w /work \
+            alpine:3.22 sh -euxc '
+              apk add --no-cache apk-tools binutils file
+              mkdir -p /work/intake/extracted-rootfs
+              apk extract --destination /work/intake/extracted-rootfs \
+                /work/intake/apks/libmnl0-1.0.5-r2.apk \
+                /work/intake/apks/tc-tiny-7.3.0-r1.apk
+              test -f /work/intake/extracted-rootfs/usr/libexec/tc-tiny
+              test -e /work/intake/extracted-rootfs/usr/lib/libmnl.so.0
+              chmod 0755 /work/intake/extracted-rootfs/usr/libexec/tc-tiny
+              echo "===== tc-tiny ELF ====="
+              file /work/intake/extracted-rootfs/usr/libexec/tc-tiny
+              readelf -h /work/intake/extracted-rootfs/usr/libexec/tc-tiny | tee /work/intake/audit/TC-TINY-ELF-HEADER.txt
+              grep -Eq "Class:[[:space:]]+ELF32" /work/intake/audit/TC-TINY-ELF-HEADER.txt
+              grep -Eq "Data:[[:space:]]+2.s complement, little endian" /work/intake/audit/TC-TINY-ELF-HEADER.txt
+              grep -Eq "Machine:[[:space:]]+ARM" /work/intake/audit/TC-TINY-ELF-HEADER.txt
+              echo "===== tc-tiny dynamic dependencies ====="
+              readelf -d /work/intake/extracted-rootfs/usr/libexec/tc-tiny | tee /work/intake/audit/TC-TINY-NEEDED.txt
+              grep -q "libmnl.so.0" /work/intake/audit/TC-TINY-NEEDED.txt
+              echo "===== libmnl ELF ====="
+              file /work/intake/extracted-rootfs/usr/lib/libmnl.so.0
+              readelf -h /work/intake/extracted-rootfs/usr/lib/libmnl.so.0 | tee /work/intake/audit/LIBMNL-ELF-HEADER.txt
+              grep -Eq "Class:[[:space:]]+ELF32" /work/intake/audit/LIBMNL-ELF-HEADER.txt
+              grep -Eq "Machine:[[:space:]]+ARM" /work/intake/audit/LIBMNL-ELF-HEADER.txt
+            '
+
+      - name: Build self-contained RootFS overlay and audit file list
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p intake/rootfs-overlay/usr/libexec intake/rootfs-overlay/usr/lib intake/rootfs-overlay/sbin
+          cp -a intake/extracted-rootfs/usr/libexec/tc-tiny intake/rootfs-overlay/usr/libexec/tc-tiny
+          cp -a intake/extracted-rootfs/usr/lib/libmnl.so* intake/rootfs-overlay/usr/lib/
+          chmod 0755 intake/rootfs-overlay/usr/libexec/tc-tiny
+
+          # Provide the standard command path expected by scripts and OpenWrt userspace.
+          if [[ -e intake/rootfs-overlay/sbin/tc || -L intake/rootfs-overlay/sbin/tc ]]; then
+            echo "Unexpected pre-existing /sbin/tc in the staging overlay" >&2
+            exit 1
+          fi
+          ln -s /usr/libexec/tc-tiny intake/rootfs-overlay/sbin/tc
+
+          find intake/rootfs-overlay -printf '%y %m %p -> %l\n' | sort | tee intake/audit/ROOTFS-OVERLAY-FILES.txt
+          tc_size=$(stat -c '%s' intake/rootfs-overlay/usr/libexec/tc-tiny)
+          lib_size=$(find intake/rootfs-overlay/usr/lib -maxdepth 1 -type f -name 'libmnl.so*' -printf '%s\n' | awk '{s+=$1} END {print s+0}')
+          cat > intake/audit/ROOTFS-OVERLAY-SUMMARY.txt <<EOF
+          TC_TINY_VERSION=7.3.0-r1
+          TARGET_ARCH=arm_cortex-a9 (ELF32 ARM little-endian)
+          TC_TINY_BINARY_BYTES=$tc_size
+          LIBMNL_REGULAR_FILES_TOTAL_BYTES=$lib_size
+          TC_COMMAND=/sbin/tc -> /usr/libexec/tc-tiny
+          PACKAGE_DATABASE_WRITTEN=NO
+          ROUTER_MODIFIED=NO
+          NAND_MTD_UBI_NVRAM_CFE_WRITES=NONE
+          EOF
+
+      - name: Publish verified extraction for selective R2 RootFS integration
+        uses: actions/upload-artifact@v4
+        with:
+          name: ero1-tc-tiny-rootfs-overlay-verified
+          path: |
+            intake/input/ERO1-TC-TINY-INPUTS.zip
+            intake/apks/
+            intake/rootfs-overlay/
+            intake/audit/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 6
+
+      - name: Final summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## ERO1 tc-tiny verified intake"
+            if [[ -f intake/audit/APK-VERIFICATION.json ]]; then
+              echo "- APK SHA-256 verification: PASS."
+            else
+              echo "- APK SHA-256 verification: NOT COMPLETED; inspect the failed step."
+            fi
+            if [[ -x intake/rootfs-overlay/usr/libexec/tc-tiny && -e intake/rootfs-overlay/usr/lib/libmnl.so.0 ]]; then
+              echo "- ARM RootFS overlay extraction: PASS."
+              echo "- tc command link: /sbin/tc -> /usr/libexec/tc-tiny."
+            else
+              echo "- ARM RootFS overlay extraction: NOT COMPLETED; inspect the failed step."
+            fi
+            if [[ -f intake/audit/TC-TINY-ELF-HEADER.txt ]]; then
+              echo "- ELF architecture audit: completed; see audit files."
+            fi
+            echo "- No router, NAND, MTD, UBI, NVRAM, CFE, or router package database was modified."
+            echo "- This workflow stages and verifies the overlay; it does not claim that the full R2 master has been rebuilt."
+          } >> "$GITHUB_STEP_SUMMARY"
