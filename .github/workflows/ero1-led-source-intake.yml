@@ -110,12 +110,14 @@ jobs:
           scanned_archives = []
           root_makefiles = []
 
-          def safe_parts(member_name):
-              p = PurePosixPath(member_name)
-              if p.is_absolute() or ".." in p.parts:
-                  return None
-              parts = tuple(x for x in p.parts if x not in ("", "."))
-              return parts or None
+         def safe_parts(member_name):
+    # Vendor SDK archives may contain absolute POSIX paths.
+    # Strip leading root markers, but reject directory traversal.
+    p = PurePosixPath(member_name)
+    parts = tuple(x for x in p.parts if x not in ("", "/", "."))
+    if not parts or ".." in parts:
+        return None
+    return parts
 
           def interesting_path(lower_path, basename):
               if any(token in lower_path for token in ("boardparm", "947189", "ero1", "/dts/", "/dts-")):
